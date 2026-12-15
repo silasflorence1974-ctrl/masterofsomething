@@ -3,50 +3,50 @@
   "slug": "blue-jay-winter",
   "title": "Blue Jay in Winter",
   "group": "birds",
-  "w": 1440,
-  "h": 1800
+  "w": 1600,
+  "h": 2000
  },
  {
   "slug": "rocky-shoreline",
   "title": "Rocky Shoreline",
   "group": "places",
-  "w": 1800,
-  "h": 1440
+  "w": 2000,
+  "h": 1600
  },
  {
   "slug": "green-eyes",
   "title": "Green Eyes",
   "group": "people",
-  "w": 1440,
-  "h": 1800
+  "w": 1600,
+  "h": 2000
  },
  {
   "slug": "carnage",
   "title": "Carnage",
   "group": "fan",
-  "w": 1800,
-  "h": 1440
+  "w": 2000,
+  "h": 1600
  },
  {
   "slug": "black-bear-cubs",
   "title": "Two Black Bear Cubs",
   "group": "wild",
-  "w": 1800,
-  "h": 1440
+  "w": 2000,
+  "h": 1600
  },
  {
   "slug": "owen",
   "title": "Owen",
   "group": "family",
-  "w": 1800,
-  "h": 1387
+  "w": 2000,
+  "h": 1541
  },
  {
   "slug": "cardinals",
   "title": "Cardinals",
   "group": "birds",
-  "w": 1441,
-  "h": 1800
+  "w": 1600,
+  "h": 2000
  },
  {
   "slug": "skeleton-guitar",
@@ -59,43 +59,43 @@
   "slug": "lighthouse-at-night",
   "title": "Lighthouse at Night",
   "group": "places",
-  "w": 1800,
-  "h": 1440
+  "w": 2000,
+  "h": 1600
  },
  {
   "slug": "blue-bird-snow",
   "title": "Blue Bird in the Snow",
   "group": "birds",
-  "w": 1800,
-  "h": 1440
+  "w": 2000,
+  "h": 1600
  },
  {
   "slug": "cardinal-wings-open",
   "title": "Cardinal, Wings Open",
   "group": "birds",
-  "w": 1603,
-  "h": 1800
+  "w": 1782,
+  "h": 2000
  },
  {
   "slug": "italian-street",
   "title": "Italian Street",
   "group": "places",
-  "w": 1440,
-  "h": 1800
+  "w": 1600,
+  "h": 2000
  },
  {
   "slug": "red-hair",
   "title": "Red Hair",
   "group": "people",
-  "w": 1440,
-  "h": 1800
+  "w": 1600,
+  "h": 2000
  },
  {
   "slug": "light-and-dark-fury",
   "title": "Light and Dark Fury",
   "group": "fan",
-  "w": 1800,
-  "h": 1440
+  "w": 2000,
+  "h": 1600
  },
  {
   "slug": "fox",
@@ -108,92 +108,92 @@
   "slug": "cardinal-on-black",
   "title": "Cardinal on Black",
   "group": "birds",
-  "w": 1800,
-  "h": 1440
+  "w": 2000,
+  "h": 1600
  },
  {
   "slug": "skull",
   "title": "Skull",
   "group": "dark",
-  "w": 1200,
-  "h": 1800
+  "w": 1333,
+  "h": 2000
  },
  {
   "slug": "boy-and-his-dog",
   "title": "A Boy and His Dog",
   "group": "places",
-  "w": 1800,
-  "h": 1438
+  "w": 2000,
+  "h": 1598
  },
  {
   "slug": "snowy-owl",
   "title": "Snowy Owl",
   "group": "birds",
-  "w": 1200,
-  "h": 1800
+  "w": 1333,
+  "h": 2000
  },
  {
   "slug": "blue-jay-pond",
   "title": "Blue Jay at the Pond",
   "group": "birds",
-  "w": 1800,
-  "h": 1440
+  "w": 2000,
+  "h": 1600
  },
  {
   "slug": "beach-sunset",
   "title": "Beach Sunset",
   "group": "places",
-  "w": 1800,
-  "h": 1438
+  "w": 2000,
+  "h": 1598
  },
  {
   "slug": "white-hair-girl",
   "title": "White Hair Girl",
   "group": "people",
-  "w": 1800,
-  "h": 1439
+  "w": 2000,
+  "h": 1598
  },
  {
   "slug": "darth-vader",
   "title": "Darth Vader",
   "group": "fan",
-  "w": 1442,
-  "h": 1800
+  "w": 1602,
+  "h": 2000
  },
  {
   "slug": "reindeer",
   "title": "Reindeer Study",
   "group": "wild",
-  "w": 1800,
-  "h": 1350
+  "w": 2000,
+  "h": 1500
  },
  {
   "slug": "hummingbird-hibiscus",
   "title": "Hummingbird",
   "group": "birds",
-  "w": 1413,
-  "h": 1800
+  "w": 1570,
+  "h": 2000
  },
  {
   "slug": "sunflowers",
   "title": "Sunflowers",
   "group": "places",
-  "w": 1800,
-  "h": 1479
+  "w": 2000,
+  "h": 1643
  },
  {
   "slug": "hummingbird-sketch",
   "title": "Hummingbird Sketch",
   "group": "birds",
-  "w": 1440,
-  "h": 1800
+  "w": 1600,
+  "h": 2000
  },
  {
   "slug": "hummingbird-on-black",
   "title": "Hummingbird on Black",
   "group": "birds",
-  "w": 1800,
-  "h": 1440
+  "w": 2000,
+  "h": 1600
  },
  {
   "slug": "iron-man",
@@ -206,42 +206,42 @@
   "slug": "dragon-eye",
   "title": "Dragon Eye",
   "group": "wild",
-  "w": 1161,
-  "h": 1800
+  "w": 1290,
+  "h": 2000
  },
  {
   "slug": "woodpecker",
   "title": "Woodpecker",
   "group": "birds",
-  "w": 1440,
-  "h": 1800
+  "w": 1600,
+  "h": 2000
  },
  {
   "slug": "horned-owl",
   "title": "Horned Owl",
   "group": "birds",
-  "w": 1800,
-  "h": 1588
+  "w": 2000,
+  "h": 1765
  },
  {
   "slug": "puffins",
   "title": "Puffins",
   "group": "birds",
-  "w": 1800,
-  "h": 1440
+  "w": 2000,
+  "h": 1600
  },
  {
   "slug": "batman",
   "title": "Batman",
   "group": "fan",
-  "w": 1272,
-  "h": 1800
+  "w": 1300,
+  "h": 1840
  },
  {
   "slug": "mine",
   "title": "Mine",
   "group": "wild",
-  "w": 1800,
-  "h": 1440
+  "w": 2000,
+  "h": 1600
  }
 ]
