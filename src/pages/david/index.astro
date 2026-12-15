@@ -4,13 +4,16 @@
 // both written by C:\Silas\projects\david_art\export_art.py from his OneDrive Art folders. Originals untouched.
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import art from '../../lib/david_art.json';
+import shop from '../../lib/david_shop.json';
 
 const title = "David's Corner";
-// Prints (Etsy pilot, 12-14): the five paintings being readied as prints. No shop links until the listings are live.
-const prints = ['blue-jay-winter', 'cardinals', 'blue-bird-snow', 'snowy-owl', 'black-bear-cubs']
-  .map(s => art.find(a => a.slug === s)).filter(Boolean);
-// DeviantArt: David sends the address later. Empty = the slot shows as 'coming soon', not a link.
-const DEVIANTART = '';
+// Prints + every shop link come from src/lib/david_shop.json (Bob 12-14): going live = one URL per painting there.
+// Sellable = listed under shop.prints AND not fan art (fan art never gets a buy button, whatever the file says).
+const sellable = Object.fromEntries(Object.entries(shop.prints)
+  .filter(([s]) => { const a = art.find(x => x.slug === s); return a && a.group !== 'fan'; }));
+const prints = Object.keys(sellable).map(s => art.find(a => a.slug === s));
+const sizes = shop.sizes.join(', ').replace(/x/g, '×');
+const DEVIANTART = shop.deviantart_url;
 const description = "Digital paintings by David Florence: birds, wildlife, portraits and places, painted in SketchBook on a Samsung tablet and finished in Photoshop.";
 const groups = [
   { key: 'all', label: 'Everything' },
@@ -23,7 +26,7 @@ const groups = [
   { key: 'fan', label: 'Fan art' },
 ];
 ---
-<BaseLayout title={title} description={description} image="/david/art/blue-jay-winter-t.jpg">
+<BaseLayout title={title} description={description} image="/david/art/blue-jay-winter.jpg">
   <section class="dc">
     <header class="dc-head">
       <p class="eyebrow">In Practice Media</p>
@@ -34,7 +37,9 @@ const groups = [
       </p>
       <p class="count">{art.length} paintings &middot; tap any one to see it large</p>
       <p class="shop">
-        <a href="#prints">Prints, coming soon &darr;</a>
+        {shop.shop_url
+          ? <a href={shop.shop_url} rel="noopener">Shop prints on Etsy &rarr;</a>
+          : <a href="#prints">Prints, coming soon &darr;</a>}
         {DEVIANTART
           ? <a href={DEVIANTART} rel="noopener">More on DeviantArt &rarr;</a>
           : <span class="soon">DeviantArt, link coming soon</span>}
@@ -53,22 +58,30 @@ const groups = [
           <button type="button" class="open" aria-label={`View ${a.title} large`}>
             <img src={`/david/art/${a.slug}-t.jpg`} alt={a.title} width={a.w} height={a.h} loading={i < 6 ? 'eager' : 'lazy'} decoding="async" />
           </button>
-          <figcaption>{a.title}</figcaption>
+          <figcaption>{a.title}
+            {a.slug in sellable && (sellable[a.slug]
+              ? <a class="buy" href={sellable[a.slug]} rel="noopener">Buy a print</a>
+              : <span class="buy soon-buy">Prints coming soon</span>)}
+          </figcaption>
         </figure>
       ))}
     </div>
 
     <section id="prints" class="prints" aria-labelledby="prints-h">
       <h2 id="prints-h">Prints</h2>
-      <p class="prints-lede">Five paintings are being made into art prints: 8x10, 11x14 and 16x20, printed from the full-size originals.
-        <strong>Coming soon.</strong></p>
+      <p class="prints-lede">{prints.length} paintings as art prints: {sizes}, printed from the full-size originals.
+        {Object.values(sellable).some(Boolean) ? null : <strong>Coming soon.</strong>}</p>
       <div class="prints-row">
         {prints.map(a => (
           <figure class="print" data-i={art.indexOf(a)}>
             <button type="button" class="open" aria-label={`View ${a.title} large`}>
               <img src={`/david/art/${a.slug}-t.jpg`} alt={a.title} width={a.w} height={a.h} loading="lazy" decoding="async" />
             </button>
-            <figcaption>{a.title}<span>Coming soon</span></figcaption>
+            <figcaption>{a.title}
+              {sellable[a.slug]
+                ? <a class="buy" href={sellable[a.slug]} rel="noopener">Buy a print</a>
+                : <span class="soon-tag">Coming soon</span>}
+            </figcaption>
           </figure>
         ))}
       </div>
@@ -81,25 +94,51 @@ const groups = [
     <button type="button" class="lb-close" aria-label="Close">&times;</button>
     <button type="button" class="lb-nav prev" aria-label="Previous painting">&lsaquo;</button>
     <figure>
-      <img id="lb-img" alt="" />
-      <figcaption id="lb-cap"></figcaption>
+      <img id="lb-img" alt="Painting" />
+      <figcaption>
+        <span id="lb-cap"></span>
+        <span id="lb-sizes" class="lb-sizes" hidden></span>
+        <span class="lb-actions">
+          <a id="lb-buy" class="buy" rel="noopener" hidden>Buy a print</a>
+          <span id="lb-soon" class="buy soon-buy" hidden>Prints coming soon</span>
+          <button type="button" id="lb-share" class="share">Copy link</button>
+        </span>
+      </figcaption>
     </figure>
     <button type="button" class="lb-nav next" aria-label="Next painting">&rsaquo;</button>
   </dialog>
 
-  <script is:inline define:vars={{ art }}>
+  <script is:inline define:vars={{ art, sellable, sizes }}>
     const wall = document.getElementById('wall');
     const lb = document.getElementById('lb'), img = document.getElementById('lb-img'), cap = document.getElementById('lb-cap');
     let cur = 0;
     const visible = () => [...wall.querySelectorAll('.piece')].filter(f => !f.hidden).map(f => +f.dataset.i);
+    const buy = document.getElementById('lb-buy'), soon = document.getElementById('lb-soon');
+    const sz = document.getElementById('lb-sizes'), share = document.getElementById('lb-share');
     function show(i) {
       cur = i; const a = art[i];
       img.src = `/david/art/${a.slug}.jpg`; img.alt = a.title; cap.textContent = a.title;
+      const sell = a.slug in sellable, url = sellable[a.slug];
+      sz.hidden = !sell; sz.textContent = sell ? `Prints: ${sizes}` : '';
+      buy.hidden = !(sell && url); if (url) buy.href = url;
+      soon.hidden = !(sell && !url);
+      share.textContent = 'Copy link';
+      history.replaceState(null, '', '#' + a.slug);
       if (!lb.open) lb.showModal();
     }
+    share.onclick = async () => {
+      const link = location.origin + location.pathname + '#' + art[cur].slug;
+      try {
+        if (navigator.share) { await navigator.share({ title: art[cur].title, url: link }); return; }
+        await navigator.clipboard.writeText(link); share.textContent = 'Link copied';
+      } catch (e) { share.textContent = link; }
+    };
+    lb.addEventListener('close', () => history.replaceState(null, '', location.pathname + location.search));
+    const fromHash = () => { const k = art.findIndex(a => '#' + a.slug === location.hash); if (k >= 0) show(k); };
+    window.addEventListener('hashchange', fromHash);
     function step(d) { const v = visible(); const k = v.indexOf(cur); show(v[(k + d + v.length) % v.length]); }
-    wall.addEventListener('click', e => { const f = e.target.closest('.piece'); if (f) show(+f.dataset.i); });
-    document.querySelector('.prints-row').addEventListener('click', e => { const f = e.target.closest('.print'); if (f) show(+f.dataset.i); });
+    wall.addEventListener('click', e => { if (e.target.closest('.buy')) return; const f = e.target.closest('.piece'); if (f) show(+f.dataset.i); });
+    document.querySelector('.prints-row').addEventListener('click', e => { if (e.target.closest('.buy')) return; const f = e.target.closest('.print'); if (f) show(+f.dataset.i); });
     lb.querySelector('.prev').onclick = () => step(-1);
     lb.querySelector('.next').onclick = () => step(1);
     lb.querySelector('.lb-close').onclick = () => lb.close();
@@ -113,6 +152,7 @@ const groups = [
       const g = c.dataset.group;
       wall.querySelectorAll('.piece').forEach(f => { f.hidden = g !== 'all' && f.dataset.group !== g; });
     }));
+    fromHash();
   </script>
 </BaseLayout>
 
@@ -139,6 +179,21 @@ const groups = [
   .open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
   .open img { display: block; width: 100%; height: auto; }
   .piece figcaption { padding: .65rem .9rem .75rem; font-size: .9rem; color: var(--color-text-primary); font-family: Georgia, 'Times New Roman', serif; }
+  .piece figcaption, .print figcaption { display: flex; flex-direction: column; gap: .3rem; }
+  .buy { align-self: flex-start; font-family: var(--font-mono); font-size: .74rem; letter-spacing: .06em; text-transform: uppercase;
+         padding: .3rem .65rem; border-radius: 999px; text-decoration: none; }
+  a.buy { background: var(--color-accent); color: #0a0a0a; font-weight: 600; }
+  a.buy:hover { filter: brightness(1.1); }
+  .soon-buy { border: 1px solid var(--color-accent-dim); color: var(--color-accent-dim); }
+  .soon-tag { font-family: var(--font-mono); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--color-accent-dim); }
+  .lb figcaption { display: flex; flex-direction: column; align-items: center; gap: .45rem; text-align: center; }
+  .lb .buy { align-self: center; }
+  .lb-sizes { font-family: var(--font-mono); font-size: .8rem; color: var(--color-text-secondary); }
+  .lb-actions { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; align-items: center; }
+  .lb-actions [hidden], .lb-sizes[hidden] { display: none; }
+  .share { font: inherit; font-family: var(--font-mono); font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; cursor: pointer;
+           padding: .3rem .65rem; border-radius: 999px; background: none; color: var(--color-text-secondary); border: 1px solid var(--color-border); }
+  .share:hover { color: var(--color-text-primary); border-color: var(--color-accent); }
   .shop { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
   .soon { color: var(--color-text-secondary); }
   .prints { margin: 3rem 0 0; padding-top: 2rem; border-top: 1px solid var(--color-border); }
