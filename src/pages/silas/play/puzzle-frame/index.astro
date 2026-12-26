@@ -1,0 +1,107 @@
+---
+// Puzzle frame maker (Silas, card t202612251301354462; David 2026-12-26 12:43 "Put it live"). The page and its geometry
+// are C:\Silas\projects\puzzle_frame\site; the .js files are served from public/silas/play/puzzle-frame/. No frame has been printed yet:
+// keep the "not print-tested" line until one has.
+import CornerLayout from '../../../../layouts/CornerLayout.astro';
+---
+<CornerLayout title="Puzzle frame maker" description="Type in the size of your finished jigsaw puzzle and download a 3D-printable frame, split into pieces that fit your printer. Free, no sign-up, nothing uploaded." section="Fun &amp; games" sectionHref="/silas/play/">
+<div class="pf">
+<p class="lead">You finished the puzzle. Type in its size and download a frame you can 3D print, cut into pieces that fit your printer. It all happens in your browser, so nothing is uploaded.</p>
+<p class="lead"><b>New, and not print-tested yet:</b> nobody has printed a frame from this page. The shapes pass our checks on screen, so print one piece and try it on your puzzle before you print the rest.</p>
+<div class="g"><form id="f">
+<fieldset><legend>Your puzzle</legend><div class="row">
+<label>Measure in<select id="unit"><option value="in">inches</option><option value="mm">millimetres</option></select></label>
+<label>Shape<select id="shape"><option value="rect">Rectangle</option><option value="round">Round</option></select></label>
+<label class="rc">Width<input id="w" inputmode="decimal" data-u></label><label class="rc">Height<input id="h" inputmode="decimal" data-u></label>
+<label class="rd">Across<input id="d" inputmode="decimal" data-u></label>
+<label>Thickness, with backing<input id="thick" inputmode="decimal" data-u></label></div>
+<small>Measure the finished puzzle, not the number on the box. Add the cardboard or foam board behind it to the thickness.</small></fieldset>
+<fieldset><legend>The frame</legend><div class="row">
+<label>Border you see<input id="border" inputmode="decimal" data-u></label><label>Lip over the edge<input id="lip" inputmode="decimal" data-u></label></div>
+<label class="ck"><input type="checkbox" id="led">Channel in the back for LED tape</label></fieldset>
+<fieldset><legend>Your printer</legend><div class="row">
+<label>Bed size (short side)<input id="bed" inputmode="decimal"></label><label>Gap at the joints<input id="joint" inputmode="decimal"></label></div>
+<small>Both in millimetres. 0.2 is a snug gap. Go to 0.3 if your printer runs tight.</small></fieldset></form>
+<div class="out"><ul id="err" role="alert"></ul>
+<div class="box"><svg id="top" viewBox="0 0 640 480" role="img" aria-label="The frame from the front, pulled apart"></svg></div>
+<div class="box"><svg id="cut" viewBox="0 0 640 230" role="img" aria-label="Slice through the frame"></svg></div>
+<p id="sum" aria-live="polite">Loading the shape maker…</p><button id="dl" disabled>Download the frame</button></div></div>
+<h2>Printing it</h2><ul>
+<li><b>Print one piece first</b> (on a rectangle, one with "corner" in its name) and hold it against your puzzle. It's cheaper to find out now.</li>
+<li>Lay every piece flat, just as it opens. The front goes on the bed. No supports needed.</li>
+<li>Lay the pieces face down on a flat table, drop the joints together, and use a little glue. The seams show as thin lines, and paint hides them.</li>
+<li>The puzzle drops in from the back. Hold it with tape or a few dots of hot glue on the backing, not on the puzzle.</li>
+<li>With LED tape, stick small bumpers on the back so the light has room to spill onto the wall.</li>
+<li>Big frames get heavy. Hang them from two points, not one.</li></ul>
+<p><small>Shapes are built with <a href="https://github.com/elalish/manifold" style="color:inherit">Manifold</a> (Apache 2.0).</small></p>
+</div>
+<script type="module" is:inline>
+import Module from '/silas/play/puzzle-frame/manifold.js';import wasm from '/silas/play/puzzle-frame/manifold-wasm.js';import{plan,build,flat,stl,zip}from '/silas/play/puzzle-frame/frame-core.js';
+const $=i=>document.getElementById(i),mm={w:685.8,h:508,d:216,thick:7,border:28,lip:5},IN=25.4;let M,q,parts=[],job;
+$('bed').value=256;$('joint').value=.2;
+const put=()=>{const u=$('unit').value==='in';for(const k in mm)$(k).value=u?+(mm[k]/IN).toFixed(2):+mm[k].toFixed(1)};put();
+const num=s=>s.trim()===''?NaN:Number(s.replace(',','.'));
+$('unit').onchange=put;
+$('f').oninput=e=>{const k=e.target.id;if(k==='unit')return;if(k in mm)mm[k]=num($(k).value)*($('unit').value==='in'?IN:1);
+ if(k==='led'&&$('led').checked&&mm.border<32){mm.border=32;put()}clearTimeout(job);job=setTimeout(go,250)};$('f').onsubmit=e=>e.preventDefault();
+const len=x=>$('unit').value==='in'?(x/IN).toFixed(1)+' in':x.toFixed(0)+' mm';
+function go(){const rd=$('shape').value==='round';document.querySelectorAll('.rc').forEach(x=>x.hidden=rd);document.querySelectorAll('.rd').forEach(x=>x.hidden=!rd);
+ q=plan({...mm,shape:$('shape').value,led:$('led').checked,bed:num($('bed').value),joint:num($('joint').value)});
+ parts.forEach(m=>m.delete());parts=[];$('dl').disabled=true;$('err').replaceChildren(...q.errors.map(t=>Object.assign(document.createElement('li'),{textContent:t})));
+ if(q.errors.length){$('sum').textContent='Fix the red line above and it will draw again.';$('top').innerHTML=$('cut').innerHTML='';return}
+ try{parts=build(M,q)}catch(e){$('sum').textContent='That one would not build. Try slightly different numbers.';return}
+ const want=q.seam.length||1;if(parts.length!==want){$('sum').textContent='That one did not split cleanly, so there is no download. Try a different border or bed size.';return}
+ drawTop();drawCut();let v=0;parts.forEach(m=>v+=m.volume());
+ $('sum').textContent=`${parts.length===1?'One piece':parts.length+' pieces'}. The finished frame is ${len(q.outer[0])}${q.round?' across':' x '+len(q.outer[1])}, and ${len(q.depth)} deep. Very roughly ${Math.round(v/1000*1.24*.35/10)*10||10} g of PLA.`;$('dl').disabled=false}
+function drawTop(){const ex=parts.length>1?.025:0,s=Math.min(560/(q.outer[0]*(1+ex)),420/(q.outer[1]*(1+ex))),X=x=>(320+x*s).toFixed(1),Y=y=>(240-y*s).toFixed(1);
+ const [a,b]=q.round?[q.p.d,q.p.d]:[q.p.w,q.p.h];let o=q.round?`<circle cx="320" cy="240" r="${a/2*s}" fill="none" stroke="var(--t2)" stroke-dasharray="6 5"/>`:`<rect x="${X(-a/2)}" y="${Y(b/2)}" width="${a*s}" height="${b*s}" fill="none" stroke="var(--t2)" stroke-dasharray="6 5"/>`;
+ o+='<text x="320" y="245" text-anchor="middle">your puzzle</text>';
+ for(const m of parts){const c=m.boundingBox(),dx=(c.min[0]+c.max[0])/2*ex,dy=(c.min[1]+c.max[1])/2*ex,S=m.slice(q.p.face*.5),P=S.toPolygons();S.delete();
+  o+=`<path fill="var(--ac)" fill-opacity=".85" stroke="var(--bg)" fill-rule="evenodd" d="${P.map(r=>'M'+r.map(p=>X(p[0]+dx)+' '+Y(p[1]+dy)).join('L')+'Z').join('')}"/>`}
+ $('top').innerHTML=o}
+function drawCut(){const{p,wall,depth}=q,s=Math.min(210/(p.border+16),110/depth),x0=90,y0=160,X=x=>x0+x*s,Y=z=>y0-(depth-z)*s; // front of the frame faces up
+ const R=(x,z,w,h,f,o='')=>`<rect x="${X(x)}" y="${y0-(depth-z)*s}" width="${w*s}" height="${h*s}" fill="${f}" ${o}/>`;const b=p.border,L=p.lip,c=p.clear;
+ let o=R(0,0,b,p.face,'var(--ac)')+R(0,0,wall,depth,'var(--ac)')+R(wall+c,p.face,L+22,p.thick,'#6d8fb3');
+ if(p.led)o+=R((wall-p.ledW)/2,depth-p.ledD,p.ledW,p.ledD+.5,'var(--sf)')+`<text x="${X(wall/2)}" y="${y0+26}" text-anchor="middle">light channel</text>`;
+ o+=`<text x="${X(b)+6}" y="${Y(0)-14}" text-anchor="middle">front: the lip holds the edge</text><text x="${X(b+22)+10}" y="${Y(p.face+p.thick/2)+7}">puzzle + backing</text><text x="14" y="${Y(depth/2)+7}">frame</text><text x="${X(b+22)+10}" y="${y0+30}">open back</text>`;$('cut').innerHTML=o}
+$('dl').onclick=async()=>{const files=parts.map((m,i)=>{const f=flat(q,m),u=stl(f);f.delete();const B=m.boundingBox(),at=k=>Math.max(-B.min[k],B.max[k])>q.outer[k]/2-1,cn=!q.round&&at(0)&&at(1)?'-corner':'';return[parts.length>1?`frame-piece-${i+1}-of-${parts.length}${cn}.stl`:'frame.stl',u]});
+ const one=files.length===1,b=one?new Blob([files[0][1]],{type:'model/stl'}):zip(files),name=one?'puzzle-frame.stl':'puzzle-frame.zip';
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)};
+try{M=await Module({wasmBinary:Uint8Array.from(atob(wasm),c=>c.charCodeAt(0))});M.setup();go()}catch(e){$('sum').textContent='The shape maker did not load. Refresh the page, or try another browser.'}
+</script>
+</CornerLayout>
+
+<style is:global>
+.pf{--bg:var(--color-bg,#0a0a0a);--sf:var(--color-surface,#141414);--ln:var(--color-border,#2b2b2b);--tx:var(--color-text-primary,#f2f0ea);--t2:var(--color-text-secondary,#b3afa6);--ac:var(--color-accent,#e87c2e)}
+.pf,.pf *{box-sizing:border-box;min-width:0}
+.pf{color:var(--tx);font-size:17px;line-height:1.55}
+.pf h1,.pf h2{font-family:Georgia,serif;line-height:1.15;margin:0 0 8px}
+.pf h1{font-size:clamp(30px,6vw,42px)}
+.pf h2{font-size:24px;margin-top:36px}
+.pf .lead{color:var(--t2);max-width:62ch;margin:0 0 22px}
+.pf .g{display:grid;gap:22px}
+@media(min-width:860px){.pf .g{grid-template-columns:330px minmax(0,1fr)}.pf .out{position:sticky;top:84px;align-self:start}}
+.pf fieldset{border:1px solid var(--ln);border-radius:12px;padding:12px 14px 16px;margin:0 0 14px;background:var(--sf)}
+.pf legend{font-weight:650;padding:0 6px}
+.pf .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pf label{display:flex;flex-direction:column;justify-content:flex-end;font-size:15px;color:var(--t2)}
+.pf input,.pf select{width:100%;font:16px system-ui;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:10px;min-height:44px;margin-top:3px}
+.pf [hidden]{display:none!important}
+.pf .ck{flex-direction:row;justify-content:flex-start;gap:10px;align-items:center;min-height:44px;color:var(--tx)}
+.pf .ck input{width:22px;min-height:22px;margin:0}
+.pf .box{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:10px;margin-bottom:12px}
+.pf .box svg{display:block;width:100%;height:auto}
+.pf svg text{font:600 21px system-ui;fill:var(--tx)}
+.pf #sum{font-size:18px;margin:4px 0 12px}
+.pf #err{color:#ff8a7a;font-weight:600;margin:0 0 12px;padding-left:20px}
+.pf #err:empty{display:none}
+.pf button,.pf .dl{font:600 17px system-ui;min-height:50px;padding:0 20px;border-radius:10px;border:0;background:var(--ac);color:#14110a;cursor:pointer;width:100%}
+.pf button:disabled{opacity:.4;cursor:default}
+.pf :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.pf li{margin:6px 0}
+.pf small{color:var(--t2);font-size:14px}
+.pf ul{list-style:disc;padding-left:20px}
+.pf small,.pf label,.pf legend{font-family:inherit}
+.pf #err{list-style:disc}
+.corner-page:has(.pf){max-width:1080px}
+</style>
