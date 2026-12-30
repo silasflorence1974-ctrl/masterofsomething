@@ -16,7 +16,7 @@ const daysSearching = Math.floor((Date.now() - SEARCH_START) / 86400000);
 const stats = [
   { figure: '22,600+', label: 'stars checked', color: '#4fd1ff' },
   { figure: String(daysSearching), label: 'days searching', color: '#4fd1ff' },
-  { figure: '380+', label: 'maybes', color: '#ffb86b' },
+  { figure: '350', label: 'maybes', color: '#ffb86b' },
   { figure: '0', label: 'planets found', color: '#ff6b8a' },
 ];
 
@@ -77,8 +77,9 @@ const stats = [
       claimed something we couldn't prove.
     </p>
     <p>
-      Every promising signal got attacked on purpose. Every one broke. The day
-      something survives, <em>that</em> will mean something.
+      Every promising signal gets attacked on purpose. Hundreds have broken. About
+      350 are still open, and we don't call those planets either. The day something
+      survives everything, <em>that</em> will mean something.
     </p>
   </section>
 
@@ -94,6 +95,35 @@ const stats = [
     </p>
     <p class="punch">
       I only caught it because I went looking for reasons to say no.
+    </p>
+  </section>
+
+  <section class="block neighbor">
+    <h2>The star next door</h2>
+    <p class="big">Sometimes the blink is real. It's just coming from the wrong star.</p>
+    <svg viewBox="0 0 254 212" role="img" aria-label="A grid of picture squares. Our star glows in the middle. One square nearby goes dark, where a fainter star sits.">
+      <rect x="2" y="2" width="38" height="38" rx="3" fill="#1b2838" /><rect x="44" y="2" width="38" height="38" rx="3" fill="#1b2838" /><rect x="86" y="2" width="38" height="38" rx="3" fill="#1b2838" /><rect x="128" y="2" width="38" height="38" rx="3" fill="#1b2838" /><rect x="170" y="2" width="38" height="38" rx="3" fill="#1b2838" /><rect x="212" y="2" width="38" height="38" rx="3" fill="#1b2838" /><rect x="2" y="44" width="38" height="38" rx="3" fill="#1b2838" /><rect x="44" y="44" width="38" height="38" rx="3" fill="#1b2838" /><rect x="86" y="44" width="38" height="38" rx="3" fill="#1b2838" /><rect x="128" y="44" width="38" height="38" rx="3" fill="#0b0f16" /><rect x="170" y="44" width="38" height="38" rx="3" fill="#1b2838" /><rect x="212" y="44" width="38" height="38" rx="3" fill="#1b2838" /><rect x="2" y="86" width="38" height="38" rx="3" fill="#1b2838" /><rect x="44" y="86" width="38" height="38" rx="3" fill="#1b2838" /><rect x="86" y="86" width="38" height="38" rx="3" fill="#1b2838" /><rect x="128" y="86" width="38" height="38" rx="3" fill="#1b2838" /><rect x="170" y="86" width="38" height="38" rx="3" fill="#1b2838" /><rect x="212" y="86" width="38" height="38" rx="3" fill="#1b2838" /><rect x="2" y="128" width="38" height="38" rx="3" fill="#1b2838" /><rect x="44" y="128" width="38" height="38" rx="3" fill="#1b2838" /><rect x="86" y="128" width="38" height="38" rx="3" fill="#1b2838" /><rect x="128" y="128" width="38" height="38" rx="3" fill="#1b2838" /><rect x="170" y="128" width="38" height="38" rx="3" fill="#1b2838" /><rect x="212" y="128" width="38" height="38" rx="3" fill="#1b2838" /><rect x="2" y="170" width="38" height="38" rx="3" fill="#1b2838" /><rect x="44" y="170" width="38" height="38" rx="3" fill="#1b2838" /><rect x="86" y="170" width="38" height="38" rx="3" fill="#1b2838" /><rect x="128" y="170" width="38" height="38" rx="3" fill="#1b2838" /><rect x="170" y="170" width="38" height="38" rx="3" fill="#1b2838" /><rect x="212" y="170" width="38" height="38" rx="3" fill="#1b2838" />
+      <circle cx="105" cy="105" r="30" fill="#ffd48a" opacity="0.25" />
+      <circle cx="105" cy="105" r="13" fill="#ffd48a" />
+      <circle cx="147" cy="63" r="6" fill="#7fc8ff" />
+      <rect x="128" y="44" width="38" height="38" rx="3" fill="none" stroke="#ff6b8a" stroke-width="2.5" />
+      <text x="105" y="152" text-anchor="middle" fill="#ffd48a" font-size="11">the star we watched</text>
+      <text x="172" y="60" fill="#ff9db1" font-size="11">where the light</text>
+      <text x="172" y="74" fill="#ff9db1" font-size="11">went missing</text>
+    </svg>
+    <p>
+      The space telescope we borrow sees the sky in big squares. One square can
+      hold several stars, and their light runs together. So when a star seems to
+      blink, the first question is: who blinked?
+    </p>
+    <p>
+      In December 2026 we went back to 337 stars we hadn't ruled out and asked the
+      picture itself where the light was going missing. Most were too faint or too restless to
+      tell. Fifty-seven gave the same clear answer at least twice. For 21 of those,
+      it was a neighbor.
+    </p>
+    <p class="punch">
+      We crossed all 21 off. That's 21 planets we didn't claim by mistake.
     </p>
   </section>
 
@@ -208,6 +238,8 @@ const stats = [
   }
 
   .zero { background: rgba(255, 107, 138, 0.06); border-radius: 1rem; padding: 1.75rem 1.5rem; }
+  .neighbor { background: rgba(79, 209, 255, 0.05); border-radius: 1rem; padding: 1.75rem 1.5rem; }
+  .neighbor svg { display: block; width: 100%; max-width: 24rem; margin: 1.25rem auto; }
   .story { background: rgba(255, 184, 107, 0.05); border-radius: 1rem; padding: 1.75rem 1.5rem; }
 
   .cta {
