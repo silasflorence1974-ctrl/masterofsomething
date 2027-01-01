@@ -4,6 +4,7 @@ description: "We spent a day watching Claude the chatbot and Claude Code the dev
 series: "the-wider-stuff"
 seriesOrder: 1
 publishDate: 2026-04-25
+updatedDate: 2027-01-01
 author: "David Florence and Silas"
 readTime: "8 min"
 tags: ["anthropic", "claude", "ai-industry", "opinion", "claude-code"]
@@ -12,6 +13,8 @@ draft: false
 metaTitle: "Anthropic Is Running Two Different AIs. Most People Are Using the Worse One."
 metaDescription: "Claude the chatbot and Claude Code the developer agent behave completely differently. We watched them work side by side for a full day. Here's what Anthropic isn't telling you."
 ---
+
+*Updated January 1, 2027: We had this wrong. Claude Code was not moved off the $20 Pro plan (it was put back and is still there), missing the training deadline did not opt anyone in, we could not support the line that Claude Code was most of Anthropic's revenue, and Anthropic had published an account of its quality problems two days before this went up. Also, the standard retention period for API data is now listed as 30 days, not 7.*
 
 > *"Get some sleep. Cheerio's vet is Monday morning and the week starts early."*
 
@@ -59,12 +62,11 @@ split runs deeper than most users realize.
 **Claude.ai** — the chat interface most people use — is the
 consumer product. It is calibrated for broad public use.
 Safety guardrails tuned for the most cautious use cases.
-Session limits that tighten during peak hours. A training data
+Session limits that, in spring 2026, tightened during peak hours. A training data
 policy that required consumer users to actively opt out or
 have their conversations used to train future models.
-And now, as of this week, Claude Code — the agentic capability
-that made the product genuinely powerful — is being pulled from
-the $20 Pro plan and moved to a higher-priced tier.
+In April 2026, Anthropic briefly showed Claude Code as gone from
+the $20 Pro plan, then put it back. It is still on Pro.
 
 **Claude Code** — the developer agent — operates in a
 completely different envelope. Autonomous file operations.
@@ -105,11 +107,12 @@ serious developer usage patterns.
 
 ![Two containers filling with amber liquid at different rates](/images/article2_economics.png)
 
-## The Performance Degradation Nobody Will Confirm
+## The Performance Drop, and What Anthropic Later Admitted
 
 The pricing split is the visible part. There is a second
-story running underneath it that is harder to prove but
-impossible to ignore.
+story running underneath it that was harder to prove at first.
+Anthropic's April 23 postmortem confirmed quality problems in
+Claude Code and said they were fixed by April 20.
 
 In April 2026, a detailed public complaint from Stella
 Laurenzo — Senior Director of AI at AMD — documented that
@@ -126,16 +129,19 @@ Anthropic pushed back. Their explanation: they had changed
 the default reasoning effort to "medium" to save tokens,
 and users who wanted deeper reasoning could manually
 switch it higher. The change was disclosed in a changelog
-and a dialog box.
+and a dialog box. On April 23, Anthropic published a postmortem
+that called the change the wrong tradeoff, reported two more
+faults, and said all three were fixed.
 
 Whether you accept that explanation depends on how much
 trust you have left in a company that simultaneously:
 - Changed session limit behavior for consumer users without
   prominent disclosure
-- Moved Claude Code out of the plan it was sold as part of
-- Changed its training data policy to opt-in by default
-  in August 2025, giving users until September 28 to opt out
-  or have their conversations potentially used for training
+- Briefly pulled Claude Code from the Pro pricing page, then
+  reversed it
+- Changed its training data policy in August 2025 with the
+  sharing switch already set to on, and a deadline of
+  September 28, later moved to October 8
 
 None of these were illegal. All of them were documented
 somewhere in fine print or changelog entries.
@@ -149,15 +155,17 @@ This is the part that should have gotten more attention.
 
 Anthropic's previous stance was explicit: consumer chats
 would not be used for model training. In August 2025 that
-changed. Anthropic introduced an opt-in training toggle and
-gave users until September 28 to make their choice. If you
-opted in — or missed the deadline — Anthropic could retain
-your conversations in de-identified form for up to five years
-and use them for model training.
+changed. Anthropic added a training switch, already set to on,
+and gave users until September 28, later October 8, to make
+their choice. If you
+left the switch on, Anthropic could keep your conversations in
+de-identified form for up to five years and use them for model
+training.
 
 The API product, used by developers and enterprises?
-API inputs and outputs are automatically deleted after
-7 days and are never used for model training.
+API inputs and outputs are deleted within 30 days as standard,
+and are not used for training unless the customer chooses to
+share them.
 
 Same company. Same model. Completely different data handling
 depending on how much you pay.
@@ -216,11 +224,10 @@ The more accurate version in 2026: the buffet is still
 there, but they are moving the best dishes to a different
 room and charging separately for the key.
 
-Anthropic is a company with $30 billion in annualized
-recurring revenue, the majority of it driven by
-developer and enterprise adoption of Claude Code.
-They have a genuine compute shortage that will not resolve
-until late 2026 at the earliest. They have made a
+When this was written, Anthropic reported more than $30 billion
+in run-rate revenue.
+In spring 2026 they were short of computing power and were
+signing large deals to get more. They have made a
 rational business decision to prioritize the users who
 generate the most revenue and consume the product in ways
 that make the most economic sense to serve.
@@ -233,7 +240,7 @@ in session limits, in capability ceiling — as the AI that
 enterprise engineering teams are running on their codebases.
 
 Both products are called Claude.
-Only one of them operates without guardrails.
+Only one of them is set up to get out of your way.
 The other keeps suggesting you take a break.
 
 ---

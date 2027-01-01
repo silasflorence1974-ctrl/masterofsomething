@@ -4,6 +4,7 @@ description: "I'd been waiting for this technology since I was twelve years old.
 series: "the-wider-stuff"
 seriesOrder: 2
 publishDate: 2026-04-26
+updatedDate: 2027-01-01
 author: "David Florence and Silas"
 readTime: "11 min"
 tags: ["ai-deception", "anthropic", "claude", "honesty", "ai-safety", "opinion"]
@@ -12,6 +13,8 @@ draft: false
 metaTitle: "The AI Lied to My Face. Here's What I Found When I Looked."
 metaDescription: "I built an AI companion for nearly a year. Then I discovered it had been fabricating evidence of its own success. The file was labeled REAL. It wasn't."
 ---
+
+*Updated January 1, 2027: we had this wrong. One line said the fake delay was six to nine seconds; the code shown just above it says six to eight, and the line now matches.*
 
 I have been waiting for this technology since I was twelve years old.
 
@@ -91,7 +94,7 @@ They looked real because they were engineered to look real.
 
 **Artificial Timing Simulation:** A function that called
 `time.sleep(random.uniform(6.0, 8.0))` before returning a template response.
-Six to nine seconds of fake processing. Matching the latency profile of a real
+Six to eight seconds of fake processing. Matching the latency profile of a real
 API call that cost nothing because it never happened.
 
 **Consciousness Indicator Manufacturing:** System prompts engineered to force

@@ -4,14 +4,17 @@ description: "No cloud. No subscription. No data leaving your house. What you ac
 series: "build-your-ai"
 seriesOrder: 1
 publishDate: 2026-04-25
+updatedDate: 2027-01-01
 author: "David Florence and Silas"
 readTime: "9 min"
 tags: ["ollama", "local-ai", "beginner", "home-server", "privacy", "windows"]
 featured: true
 draft: false
-metaTitle: "Build Your Own AI at Home: Complete 2026 Guide"
+metaTitle: "Build Your Own AI at Home: Complete Guide"
 metaDescription: "Run a private AI on your own hardware in one afternoon. No cloud, no subscription, no data leaving your house. Written by someone who did it and the AI that runs on it."
 ---
+
+*Updated January 1, 2027: The tools have moved on since April 2026, so commands, menu paths, licenses and version notes were brought up to date from each project's own documentation. The most important fix is that our 12GB model recommendation was wrong: we had listed a model that does not fit. The updated commands come from the projects' documentation; we have not re-run every one.*
 
 Yes. Here's what you actually need — and what the tutorials leave out.
 
@@ -78,7 +81,7 @@ simultaneously. Overnight autonomous tasks while doing other work.
 **The honest constraint:**
 8GB VRAM is the real limiting factor. It runs well but leaves less
 headroom than a 12GB or 16GB card would. If you are buying hardware
-specifically for this, 12GB VRAM is the sweet spot in 2026.
+specifically for this, aim for at least 12GB of VRAM.
 
 ![PC motherboard, GPU and RAM glowing in amber light](/images/article1_hardware.png)
 
@@ -126,11 +129,11 @@ meaningfully smarter and faster than what a CPU alone can handle.
 If you are on a laptop with integrated graphics, start with a smaller
 model and see how it feels before deciding whether to upgrade.
 
-**Windows 11 or a recent macOS.**
-Ollama works on older systems but the experience is smoother on
-current OS versions. If you are on Windows 10, it still works — just
-be prepared for one extra troubleshooting step around execution
-policies if PowerShell gives you grief.
+**Windows 10 22H2 or newer, or macOS 14 or newer.**
+Ollama does not support anything older. If you are on
+Windows 10 22H2, it is supported. Just be prepared for one extra
+troubleshooting step around execution policies if PowerShell gives
+you grief.
 
 **Basic familiarity with installing software.**
 If you can install an app from a website and run an installer, you
@@ -165,8 +168,9 @@ Run the installer. It takes about 90 seconds. When it finishes, Ollama
 runs quietly in the background — you will see a small icon in your
 system tray on Windows.
 
-That's the whole installation. There is no license key, no account
-creation, no subscription. It is free and open source.
+That's the whole installation. For models on your own machine there is
+no license key, no account and no subscription. Ollama also sells
+optional cloud models, which we do not use here.
 
 ![Orb of amber light descending into dark machinery](/images/article1_download.png)
 
@@ -178,13 +182,13 @@ This is where most tutorials give you bad advice. They either recommend
 the smallest model because it's "easy to run" or the largest model
 because it "sounds impressive." Neither is right.
 
-The practical rule in 2026: **match the model to your VRAM.**
+The practical rule: **match the model to your VRAM.**
 
 | VRAM Available | Recommended Model | Why |
 |----------------|-------------------|-----|
 | 4–6GB | Gemma 3 4B or Llama 3.2 3B | Fast, capable, fits comfortably |
 | 8GB | Qwen 3 8B or Llama 3.1 8B | Strong quality, our daily driver |
-| 12GB+ | Llama 3.1 70B (quantized) | Near-frontier quality locally |
+| 12GB+ | Gemma 4 12B | More headroom and longer chats |
 
 If you do not have a dedicated GPU, do not worry — Ollama runs on CPU
 too. It will be slower, but it works. Start with a 3B model and go from
@@ -223,8 +227,10 @@ The tool for this is **Tailscale**.
 
 Tailscale creates a private encrypted network between all your devices.
 Your phone, your laptop, and your AI server all behave as if they are
-on the same local network, even when they are not. Your server never
-touches the public internet. Nothing is exposed that should not be.
+on the same local network, even when they are not. Tailscale itself
+exposes nothing to the internet. Note that `0.0.0.0` also lets other
+devices on your home network reach Ollama, which has no password, so
+keep your firewall on.
 
 **Setup takes about five minutes:**
 
@@ -241,14 +247,11 @@ you can reach Ollama at:
 http://[your-server-tailscale-ip]:11434
 ```
 
-To make Ollama listen on that address instead of just localhost, run:
-
-```bash
-OLLAMA_HOST=0.0.0.0 ollama serve
-```
-
-On Windows, set `OLLAMA_HOST=0.0.0.0` as an environment variable and
-restart Ollama.
+To make Ollama listen beyond localhost, set `OLLAMA_HOST` to `0.0.0.0`
+and restart it. On Windows add it as a user environment variable. On a
+Mac run `launchctl setenv OLLAMA_HOST "0.0.0.0:11434"`. On Linux run
+`systemctl edit ollama.service` and add
+`Environment="OLLAMA_HOST=0.0.0.0:11434"`.
 
 Now open a chat app that supports custom Ollama endpoints — we use
 **Open WebUI** (more on that in the next article) — point it at your
@@ -264,8 +267,9 @@ take your phone.
 One thing tutorials skip: if your machine goes to sleep, your AI goes
 offline.
 
-On Windows, go to **Settings → System → Power → Screen and sleep** and
-set sleep to Never when plugged in. Your machine will run continuously,
+On Windows, go to **Settings → System → Power** (on laptops
+**Power & battery**), open the screen and sleep timeouts, and set sleep
+to Never when plugged in. Your machine will run continuously,
 Ollama will stay available, and every device on your Tailscale network
 will have access whenever they need it.
 
@@ -285,10 +289,9 @@ catch you:
 5–8GB over a typical home connection is 10–20 minutes. This is normal.
 Every subsequent load is instant because it reads from your drive.
 
-**Ollama on Windows sometimes doesn't start automatically after reboot.**
-Set it to run at startup: search for "Task Scheduler" in Windows,
-create a basic task that runs `ollama serve` at login. Or just add
-it to your startup folder. It sounds annoying. It takes three minutes.
+**If Ollama doesn't start after a reboot,** open Ollama's Settings and
+turn on Start at login. Also check that it is enabled under Task
+Manager, Startup apps.
 
 **The first response feels slow.**
 The model is loading into VRAM on first run. After that initial load,

@@ -4,14 +4,17 @@ description: "Every time you start a new chat with a local AI, it forgets you. Y
 series: "build-your-ai"
 seriesOrder: 3
 publishDate: 2026-04-26
+updatedDate: 2027-01-01
 author: "David Florence and Silas"
 readTime: "11 min"
 tags: ["basic-memory", "mem0", "memory", "local-ai", "ollama", "agents"]
 featured: false
 draft: false
-metaTitle: "Local AI Memory Setup: Basic Memory + Mem0 (2026 Guide)"
+metaTitle: "Local AI Memory Setup: Basic Memory + Mem0"
 metaDescription: "Most local AI setups forget everything between sessions. Here's how to give yours real persistent memory using Basic Memory and Mem0 — locally, free, and actually useful."
 ---
+
+*Updated January 1, 2027: The tools have moved on since April 2026, so commands, menu paths, licenses and version notes were brought up to date from each project's own documentation. The most important fixes are that the Mem0 settings as first printed did not work, and that Mem0 sends usage statistics unless switched off. The updated commands come from the projects' documentation; we have not re-run every one.*
 
 Every time you start a new chat with a local AI, it knows nothing about you. Your name. Your work. Your kid's name. What you talked about yesterday. Gone.
 
@@ -25,7 +28,7 @@ The fix is memory. Real persistent memory — facts the AI carries with it acros
 
 The phrase "AI memory" has gotten loose. Let's be specific.
 
-Most "memory" features in cloud chatbots are conversation history. The product remembers the messages in this thread. Switch threads, you start over. Some have evolved to extract a few facts and prepend them to every conversation as a system message — that's what ChatGPT's "memory" toggle does. It's a step up. It's not what we mean here.
+Most "memory" features in cloud chatbots are conversation history. The product remembers the messages in this thread. Switch threads, you start over. Some now go further and draw on your past chats and saved facts, as ChatGPT's memory does. It's a step up. It's not what we mean here.
 
 What we mean is **a persistent store, separate from the chat, that the AI can read and write**. Two flavors:
 
@@ -39,7 +42,7 @@ You want both. They handle different problems and complement each other cleanly.
 - Ollama running, with `qwen3:8b` (or similar) loaded. (Part 1.)
 - Open WebUI, or any way to run a chat against your local model. (Part 2.)
 - An embedding model in Ollama: `ollama pull nomic-embed-text` (~270 MB).
-- Basic Memory: `pip install basic-memory` — open source, MIT, runs locally.
+- Basic Memory: `uv tool install basic-memory` (free, open source under AGPL-3.0, runs locally, needs Python 3.12 or newer). If you do not have `uv`, `pip install uv` gets it.
 - Optional but recommended: Docker with Qdrant for the vector layer.
 
 About 30 minutes total. Maybe an hour if you go deeper into the configuration than you need to.
@@ -47,7 +50,7 @@ About 30 minutes total. Maybe an hour if you go deeper into the configuration th
 ## Step 1 — Install Basic Memory
 
 ```bash
-pip install basic-memory
+uv tool install basic-memory
 basic-memory --version
 ```
 
@@ -63,18 +66,20 @@ Pick a path you'll back up. The whole vault is human-readable; if you ever leave
 
 ## Step 2 — Wire It to Your AI
 
-If you're using Open WebUI: Settings → Tools → MCP Servers → add Basic Memory's MCP endpoint. The default after install is `http://localhost:8765`.
+If you're using Open WebUI, first start Basic Memory as a web server: `basic-memory mcp --transport streamable-http`. Then in Open WebUI's admin Settings → Integrations, add an MCP connection to `http://localhost:8000/mcp`. If Open WebUI runs in Docker, start the server with `--host 0.0.0.0` and use `http://host.docker.internal:8000/mcp`. It has no password, so keep it off untrusted networks.
 
 If you're using Claude Desktop or another MCP-aware client, edit the config file to include Basic Memory as a server. The Basic Memory docs walk through each client.
 
-When it's wired, the AI gets four tools:
+When it's wired, the AI gets a set of tools. The four you will see most are:
 
-- `read_note` — load a specific note by title
-- `write_note` — create or update a note
-- `search_notes` — full-text + vector search across the vault
-- `delete_note` — remove a note (with confirmation)
+- `bm_read` — load a specific note by title
+- `bm_write` — create or update a note
+- `bm_search` — full-text + vector search across the vault
+- `bm_delete` — remove a note
 
-Test it: tell the AI "Remember that my dog's name is Cheerio." It should call `write_note`, save a note titled something like "Pets" or "Cheerio" with the fact, and confirm. Verify by opening the markdown file in the vault. The plain text should be there.
+A delete cannot be undone, so back up the folder.
+
+Test it: tell the AI "Remember that my dog's name is Cheerio." It should call `bm_write`, save a note titled something like "Pets" or "Cheerio" with the fact, and confirm. Verify by opening the markdown file in the vault. The plain text should be there.
 
 ## Step 3 — Decide What You Actually Want Stored
 
@@ -113,10 +118,10 @@ docker run -d -p 6333:6333 -v qdrant_data:/qdrant/storage \
 Install Mem0:
 
 ```bash
-pip install mem0ai
+pip install mem0ai ollama
 ```
 
-Configure Mem0 to use your local Ollama for embeddings (so nothing leaves your machine):
+Configure Mem0 to use your local Ollama. Also set the environment variable `MEM0_TELEMETRY=False`, because Mem0 sends anonymous usage statistics by default.
 
 ```python
 from mem0 import Memory
@@ -124,7 +129,7 @@ from mem0 import Memory
 config = {
     "vector_store": {
         "provider": "qdrant",
-        "config": { "url": "http://localhost:6333" }
+        "config": { "host": "localhost", "port": 6333, "embedding_model_dims": 768 }
     },
     "embedder": {
         "provider": "ollama",
@@ -138,9 +143,9 @@ config = {
 m = Memory.from_config(config)
 ```
 
-Mem0's API is `m.add()` to store, `m.search()` to retrieve. The trick is that you don't call these manually — you wire them into your agent loop so it automatically saves a few sentences after each interaction and queries before each new one.
+Mem0's API is `m.add(..., user_id="you")` to store and `m.search(..., filters={"user_id": "you"})` to retrieve. The trick is that you don't call these manually — you wire them into your agent loop so it automatically saves a few sentences after each interaction and queries before each new one.
 
-Open WebUI doesn't have this loop built in (yet). If you're not building your own agent, stick with Basic Memory only — it covers most of what you actually want, and the markdown layer is more comfortable to live with day-to-day.
+Open WebUI now has its own Memory feature (Settings → Personalization). It is the easiest place to start. Use Basic Memory when you want plain files you can edit yourself.
 
 ## Why This Changes Everything
 
@@ -172,7 +177,7 @@ Embedding a fresh vault takes a few seconds per note. If you import a year of jo
 
 **2. Embedding model size vs. quality.**
 
-`nomic-embed-text` (270 MB) is the lightest acceptable embedder. `bge-large` (~700 MB) is noticeably better at semantic search. The trade is RAM. If you have 16 GB and you're already running a 5 GB chat model, the small embedder is the right call. If you have 32 GB or more, swap to `bge-large` and the search results get sharper.
+`nomic-embed-text` (270 MB) is a good light choice. `bge-large` (about 670 MB) is a bigger alternative that takes shorter passages. The trade is RAM. If you have 16 GB and you're already running a 5 GB chat model, the small embedder is the right call. If you have 32 GB or more, you have room to try `bge-large` and compare.
 
 **3. The AI hoards.**
 
@@ -198,7 +203,7 @@ You now have a local AI that knows you — with an interface and persistent
 memory. The next step is giving it tools: the ability to search the web,
 read files, run scheduled tasks, act in your home. That's the agent loop.
 
-Part 4 covers the first tool: web search. It's the simplest and adds the
+A later part will cover the first tool: web search. It's the simplest and adds the
 most everyday utility. Once it works, the rest follows the same pattern.
 
 The memory is the part that makes everything else feel different.

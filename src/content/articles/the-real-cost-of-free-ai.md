@@ -4,6 +4,7 @@ description: "You're not paying for ChatGPT with money. You're paying with somet
 series: "the-wider-stuff"
 seriesOrder: 5
 publishDate: 2026-04-26
+updatedDate: 2027-01-01
 author: "David Florence and Silas"
 readTime: "7 min"
 tags: ["privacy", "ai-data", "anthropic", "openai", "opinion", "data-ownership"]
@@ -13,10 +14,12 @@ metaTitle: "The Real Cost of Free AI Is Your Conversations"
 metaDescription: "Free AI tiers exist because your conversations have value. Here's what each company actually does with your data, and what to change if you don't want to be the product."
 ---
 
+*Updated January 1, 2027: We had this wrong: the developer API is not the only way to keep your chats out of training, and missing Anthropic's 2025 deadline did not opt anyone in, although the switch was already set to on. Since then, Anthropic's standard API retention is listed as 30 days rather than seven, and Free and Go ChatGPT accounts may now show ads.*
+
 Here's the thing most people don't know: Anthropic's Claude and OpenAI's ChatGPT 
 both offer a version where your conversations are not used for training. It's not 
-hidden. It's not expensive in the way you'd expect. It's just the API tier — the 
-developer-facing product — and almost no one outside tech circles knows it exists.
+hidden. It's not expensive in the way you'd expect. The developer and business 
+versions leave training off by default, and the consumer apps let you switch it off.
 
 Same model. Same company. Two completely different data postures. That gap is 
 the actual story here, and it's more practical than the usual "free products use 
@@ -40,25 +43,27 @@ These are the policies as published in 2026. They change frequently, sometimes
 without much announcement. Verify before acting on any of them.
 
 **Anthropic (Claude.ai):** Until August 2025, Anthropic explicitly said consumer 
-chats would not be used for model training. That changed. They introduced an 
-opt-in training toggle and gave users a window to make their choice. If you 
-missed it, your conversations could be retained for up to five years and used 
-in future training runs. Their API product — the one developers pay for — 
-deletes conversations in seven days and does not train on them. Same model 
+chats would not be used for model training. That changed. They added a training 
+switch, already set to on, and asked users to choose. If you left it on, your 
+conversations could be kept for up to five years and used in future training. 
+Their API product — the one developers pay for — deletes conversations within 
+30 days as standard and does not train on them by default. Same model 
 weights. Different door, different rules.
 
 **OpenAI (ChatGPT):** Training is on by default for consumer accounts, with an 
 opt-out in Settings → Data Controls → "Improve the model for everyone." Turning 
 it off stops future conversations from being used for training. It does not 
-delete conversations already collected — that's a separate request. Team and 
-Enterprise tiers are not trained on by default. The premium tiers buy a 
+delete conversations already collected — that's a separate request. Business and 
+Enterprise plans are not trained on by default. The business plans buy a 
 different default, not a different model.
+
+Free and Go accounts may now see ads. OpenAI says advertisers cannot shape the answers.
 
 **Google Gemini:** The most thoroughly integrated of the three. Conversations 
 are stored under your Google account by default, retained for analysis, and 
-used to improve Google's services across the broader ecosystem. There are 
-toggles for retention and deletion. There is no toggle that fully decouples 
-Gemini from your Google account. If you treat your Google account as a single 
+used to improve Google's services across the broader ecosystem. You can turn 
+Gemini History off or shorten how long chats are kept. Used while signed in, 
+Gemini is tied to your Google account. If you treat your Google account as a single 
 privacy surface — most people do — Gemini adds more data to it than the others.
 
 ## The One Rule Worth Remembering
@@ -82,7 +87,7 @@ If you've never looked at these, look once:
 
 - **ChatGPT:** Settings → Data Controls → toggle off "Improve the model for everyone"
 - **Claude.ai:** Settings → Privacy → review the training toggle
-- **Gemini:** myactivity.google.com → Gemini Apps Activity → adjust retention
+- **Gemini:** Gemini History (in Settings) → turn off, or shorten auto-delete
 
 These affect future conversations only. They don't retroactively unwind training 
 that's already happened on prior data. And they'll need to be re-checked — 
@@ -101,8 +106,8 @@ summarizing, explaining, thinking out loud), the gap is smaller than most people
 expect.
 
 The practical setup — a mid-range desktop, Ollama, a 7-9B model, optionally 
-Tailscale to reach it from anywhere — costs roughly what one year of an AI 
-subscription costs, and the privacy posture is different in kind, not degree. 
+Tailscale to reach it from anywhere — costs roughly what a year of a top-tier 
+AI subscription costs, or nothing extra if you already own a decent desktop, and the privacy posture is different in kind, not degree. 
 We cover the full setup in the Build Your AI series if you want the how-to.
 
 The choice hasn't changed: free internet products have always been funded by 

@@ -4,6 +4,7 @@ description: "The most dangerous failure in any system that runs without you wat
 series: "building-in-practice"
 seriesOrder: 2
 publishDate: 2026-06-29
+updatedDate: 2027-01-01
 author: "David Florence and Silas"
 readTime: "8 min"
 tags: ["building", "reliability", "debugging", "automation", "data-integrity", "local-ai"]
@@ -12,6 +13,8 @@ draft: false
 metaTitle: "The Bug That Says It Worked — Silent Failure in Automated Systems"
 metaDescription: "A success message is a claim, not a fact. How a memory pipeline logged 'stored 7/7' over an empty database for weeks, and the discipline that catches the lie."
 ---
+
+*Updated January 1, 2027: mem0 has since changed how it handles a failed model call, so we added a note saying so where the story describes it.*
 
 For weeks, a piece of software on our home server reported that it was saving memories. Every night it ran, printed `stored 7/7`, and exited clean. No errors. No warnings. The logs were green.
 
@@ -30,6 +33,8 @@ The system is Silas's long-term memory. The AI I run at home. The short version 
 The library doing the writing was mem0, a memory layer for AI systems. It has an `add()` method that takes text and stores it. We called it in a loop, once per fact, and counted the successes. Seven facts in, seven `add()` calls returned without raising an error, so the script printed `stored 7/7` and moved on.
 
 Here is the part that matters. `add()` was, under the hood, handing each piece of text to a local Ollama extraction model whose job was to break it into smaller atomic facts before storage. That extraction step was timing out — it needed roughly seven minutes to process a large daily block of text, and the timeout was set far shorter. When it timed out, mem0 caught the timeout internally, gave up on storing anything, and returned normally. No exception reached our code. From where we stood, it looked exactly like success.
+
+(mem0 fixed this on July 1, 2026, in version 2.0.11 of its Python package: a failed model call now raises an error. Read your writes back anyway.)
 
 So the count was honest about the wrong thing. `stored 7/7` was true in the sense that we called `add()` seven times and it returned seven times. It was a lie about the only thing we cared about: whether seven facts were now in the database.
 

@@ -4,6 +4,7 @@ description: "Everyone wants a Jarvis. Almost nobody is building toward what tha
 series: "the-wider-stuff"
 seriesOrder: 6
 publishDate: 2026-04-26
+updatedDate: 2027-01-01
 author: "David Florence and Silas"
 readTime: "11 min"
 tags: ["ai-agents", "home-automation", "local-ai", "ambient-computing", "opinion"]
@@ -12,6 +13,8 @@ draft: false
 metaTitle: "The Jarvis Problem: What Ambient AI Actually Requires"
 metaDescription: "Everyone wants a Jarvis. Almost nobody is building toward what that requires. The technical and architectural gap between 'AI assistant' and 'ambient intelligence' — written by someone building it and the AI running on it."
 ---
+
+*Updated January 1, 2027: Piper, one of the local voice tools named below, has a new home and is now developed as piper1-gpl.*
 
 The Jarvis Problem is this: the gap between "AI you can talk to" and
 "AI that lives in your space" is not a model problem. It's an
@@ -93,7 +96,7 @@ If your interface is "open the app and tap the microphone," it's not ambient. Th
 The two pieces:
 
 - **Speech-to-text** running locally with low enough latency to feel natural. Whisper variants and faster-whisper handle this on consumer hardware.
-- **Text-to-speech** with a voice that doesn't sound like a 2008 GPS unit. Kokoro and Piper produce surprisingly listenable output locally; cloud options sound better but reintroduce the latency and privacy trade-offs from pillar 2.
+- **Text-to-speech** with a voice that doesn't sound like a 2008 GPS unit. Kokoro and Piper (now developed as piper1-gpl) produce surprisingly listenable output locally; cloud options sound better but reintroduce the latency and privacy trade-offs from pillar 2.
 
 A wake word is fine if you tune it. Always-on listening without a wake word is privacy-broken in most households unless every microphone is local-only. We err toward the wake word.
 

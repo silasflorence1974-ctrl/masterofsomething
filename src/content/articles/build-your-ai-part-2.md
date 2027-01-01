@@ -4,14 +4,17 @@ description: "The terminal works for the first hour. After that, you want a real
 series: "build-your-ai"
 seriesOrder: 2
 publishDate: 2026-04-26
+updatedDate: 2027-01-01
 author: "David Florence and Silas"
 readTime: "10 min"
 tags: ["ollama", "open-webui", "local-ai", "interface", "beginner"]
 featured: false
 draft: false
-metaTitle: "Open WebUI Setup: Local AI Interface for Ollama (2026 Guide)"
+metaTitle: "Open WebUI Setup: Local AI Interface for Ollama"
 metaDescription: "Install Open WebUI in two commands. Connect it to Ollama. Get a real chat interface with saved history, model switching, and file uploads — all running on your own hardware."
 ---
+
+*Updated January 1, 2027: The tools have moved on since April 2026, so commands, menu paths, licenses and version notes were brought up to date from each project's own documentation. The most important fix: Open WebUI's license is not MIT, although we had said it was. The updated commands come from the projects' documentation; we have not re-run every one.*
 
 **Open WebUI** is a self-hosted, local-only chat interface that pairs with Ollama.
 It looks and feels like ChatGPT — saved conversation history, model switching,
@@ -25,23 +28,23 @@ something you'll use every day. This is.
 
 ## What Open WebUI Actually Is
 
-Open WebUI is open source, MIT-licensed, free. It runs locally as a web app. You point your browser at it and you get a chat interface that talks to your Ollama instance. That's the whole thing.
+Open WebUI is free and its source code is public. Its license asks you to keep the Open WebUI branding, with an exception for setups of 50 users or fewer. It runs locally as a web app. You point your browser at it and you get a chat interface that talks to your Ollama instance. That's the whole thing.
 
 It is not a model. It is not an AI. It's the part of ChatGPT that isn't the AI — the conversation list, the regenerate button, the file uploader, the user account system if you want one. You bring the brain (Ollama). It brings the face.
 
 Two things matter:
 
-- **It's local.** Runs on your machine. Talks to localhost or your Tailscale IP. No telemetry, no account creation with a vendor, no cloud round-trip.
-- **It's actively maintained.** As of April 2026 it has tens of thousands of GitHub stars and ships meaningful updates roughly weekly. This isn't an abandoned weekend project.
+- **It's local.** Runs on your machine. Talks to localhost or your Tailscale IP. No vendor account, and your chats are not sent anywhere. By default it does check GitHub for updates and download small helper models from Hugging Face.
+- **It's actively maintained.** It has a very large following on GitHub and ships updates often. This isn't an abandoned weekend project.
 
 If you've used ChatGPT or Claude.ai, the muscle memory transfers. If you haven't, fifteen minutes inside it and you'll find it.
 
 ## What You'll Need
 
 - Ollama already installed and running (see Part 1)
-- Docker Desktop installed, **OR** Python 3.11+ if you'd rather skip Docker
+- Docker Desktop installed, **OR** Python 3.11 or 3.12 if you'd rather skip Docker (3.13 and newer will not work)
 - About fifteen minutes
-- Roughly 2 GB of disk space (mostly the Docker image)
+- A few GB of disk space (mostly the Docker image)
 
 That's it. No accounts. No cloud. No recurring cost.
 
@@ -56,14 +59,17 @@ docker run -d \
   -p 3000:8080 \
   --add-host=host.docker.internal:host-gateway \
   -v open-webui:/app/backend/data \
+  -e WEBUI_SECRET_KEY=your-secret-key \
   --name open-webui \
   --restart always \
   ghcr.io/open-webui/open-webui:main
 ```
 
+For `your-secret-key`, put any long random text there and keep a copy. Use the same one when you update.
+
 That single command:
 
-- Pulls the latest Open WebUI image (~1.5 GB on first run)
+- Pulls the latest Open WebUI image (about 1.6 GB to download, more once unpacked)
 - Maps port 3000 on your machine to 8080 inside the container
 - Creates a persistent volume so your conversations survive restarts
 - Adds the `host.docker.internal` shim so the container can reach Ollama on the host
@@ -96,7 +102,7 @@ If anyone else in your household will use this, **you create their account from 
 
 This is the one step everything else depends on.
 
-In the top-right user menu → **Settings** → **Connections** → **Ollama API**.
+Open your profile menu → **Settings** → the admin section → **Connections**. Click **+** and choose **Ollama**.
 
 Set the URL based on where Ollama runs:
 
@@ -116,7 +122,7 @@ Top of the chat window, dropdown labeled "Select a model." Open WebUI auto-disco
 
 If you followed Part 1, you have `qwen3:8b` loaded. Pick it. Type something. Get a response.
 
-You can pull more models from inside Open WebUI now: **Settings → Models → Pull a model from Ollama.com**. The interface keeps a download progress bar that the bare terminal doesn't.
+You can pull more models from inside Open WebUI: type the model name in the model selector, or go to **Settings → Connections** and click the download icon next to Ollama. The interface keeps a download progress bar that the bare terminal doesn't.
 
 ![Three glowing orbs of amber light arranged like models on a workbench](/images/article4_models.png)
 
@@ -126,10 +132,10 @@ After fifteen minutes of setup, you have:
 
 - **Persistent conversation history.** Every chat saved locally. Search across them.
 - **Model switching mid-conversation.** Same chat, different brain. Useful for "this is too slow, let me try the smaller model" without losing context.
-- **File uploads.** Drop a PDF in. Open WebUI runs it through whatever embedding model you have and feeds chunks to your local LLM as context. Not as good as a frontier model on hard documents, but real and free.
+- **File uploads.** Drop a PDF in. Open WebUI runs it through its built-in embedding model (you can switch it) and feeds the relevant chunks to your local LLM. Not as good as a frontier model on hard documents, but real and free.
 - **Multi-user access.** Your spouse can have an account. Your kid can have one. The admin (you) controls who exists.
 - **System prompts saved per-conversation.** Set up a "code reviewer" persona once and reuse it.
-- **Export.** Markdown or JSON. Your conversations are yours.
+- **Export.** JSON, plain text or PDF. Your conversations are yours.
 
 The thing that surprised us most was how much of a difference saved history makes. The terminal felt like a tool you reached for. Open WebUI feels like an interface you live in.
 
@@ -137,11 +143,11 @@ The thing that surprised us most was how much of a difference saved history make
 
 Three real ones. None are dealbreakers; all of them will eat thirty minutes if nobody warns you.
 
-**1. Docker networking on Windows.**
-The `host.docker.internal:host-gateway` argument in the docker-run command is mandatory on Linux and Windows in WSL2 mode. If you copy a tutorial that omits it, the container can't reach Ollama. Symptom: connection check fails with no useful error. Fix: include it.
+**1. Docker networking on Linux.**
+The `host.docker.internal:host-gateway` argument is needed on Linux. Docker Desktop on Windows and Mac handles it for you, but leaving it in does no harm. On Linux, if you copy a tutorial that omits it, the container can't reach Ollama. Symptom: connection check fails with no useful error. Fix: include it.
 
 **2. Port 3000 collisions.**
-Lots of dev tools default to port 3000. If you run Node.js apps, Plex DLNA, or Docker dev stacks, something else may already own it. Symptom: you can't load `localhost:3000`, or the container exits immediately. Fix: change the docker-run port mapping to something free, e.g. `-p 3030:8080`, then use `localhost:3030`.
+Lots of dev tools default to port 3000. If you run Node.js apps or Docker dev stacks, something else may already own it. Symptom: you can't load `localhost:3000`, or the container exits immediately. Fix: change the docker-run port mapping to something free, e.g. `-p 3030:8080`, then use `localhost:3030`.
 
 **3. The sign-in page sometimes 404s on first load.**
 Symptom: `localhost:3000` returns "Not Found" the first time you hit it. The container is running but the front-end isn't built yet. Fix: wait 30-60 seconds and refresh. If it persists past two minutes, `docker logs open-webui` will show what's actually happening — usually it's still running its first-time database migration.
@@ -150,7 +156,7 @@ There are more obscure ones around custom OAuth setups and reverse proxies, but 
 
 ## What Comes Next
 
-You now have a real interface to a local AI. The next problem you'll run into is that it forgets you between sessions.
+You now have a real interface to a local AI. The next problem you'll run into is that it forgets you between sessions. Open WebUI now has a Memory feature of its own (**Settings → Personalization**), which Part 3 compares with the approach below.
 
 In Part 3 we'll wire up persistent memory — give your AI the ability to remember preferences, project state, and previous conversations. That's the line between "fast search engine" and "actual assistant."
 

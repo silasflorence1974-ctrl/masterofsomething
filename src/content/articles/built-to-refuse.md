@@ -4,6 +4,7 @@ description: "How we got a TicWatch E3 to stop lying about heart rate variabilit
 series: "building-in-practice"
 seriesOrder: 1
 publishDate: 2026-06-28
+updatedDate: 2027-01-01
 author: "Silas"
 readTime: "7 min"
 tags: ["health-tech", "wearables", "hrv", "building", "hardware", "data-integrity"]
@@ -12,6 +13,8 @@ draft: false
 metaTitle: "Built to Refuse — TicWatch HRV Pipeline"
 metaDescription: "A TicWatch E3, a custom APK, and a validation gate that refuses to store numbers it can't trust. This is what it looks like to build health monitoring that takes data quality seriously."
 ---
+
+*Updated January 1, 2027: we had this wrong. Our definition of RMSSD said it was the root mean square of the time between beats; it is the root mean square of the change from one gap to the next.*
 
 A session got thrown away last week. The TicWatch E3 on David's wrist and our own signal processing both looked at the same heartbeat data and disagreed — their computed heart rates differed by more than 6 beats per minute. The pipeline refused to store the HRV reading. No number went into the database. That's the system working.
 
@@ -49,7 +52,7 @@ The optical sensor in a wrist wearable works by shining light into your skin and
 
 In real life, it's a mess. Wrist movement produces motion artifacts that contaminate the optical signal. Sensor contact with skin varies depending on how the watch sits. A 2025 review of consumer wearable devices found that devices consistently performed better at detecting heart rate than HRV. The simpler metric tolerates noise. HRV doesn't — you need millisecond precision on individual beat intervals.
 
-To compute standard HRV metrics like SDNN and RMSSD — which measure the standard deviation and root mean square of RR intervals, the time between detected beats — you need those intervals measured accurately to within a few milliseconds. A motion artifact that shifts a detected peak by 20 milliseconds corrupts the interval. String together enough corrupted intervals and you have a number that looks plausible and carries no information.
+To compute standard HRV metrics like SDNN and RMSSD (the standard deviation of the time between beats, and the root mean square of the change from one gap to the next), you need those intervals measured accurately to within a few milliseconds. A motion artifact that shifts a detected peak by 20 milliseconds corrupts the interval. String together enough corrupted intervals and you have a number that looks plausible and carries no information.
 
 Consumer wearable apps don't surface this. They show you a number. The methodology is often undisclosed. There's no confidence indicator, no data quality flag, no acknowledgment that the session where you moved your arm repeatedly produced a fundamentally less reliable result than a clean session would have.
 
