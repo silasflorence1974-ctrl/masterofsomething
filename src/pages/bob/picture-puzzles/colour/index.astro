@@ -34,17 +34,17 @@ const description = 'Picture logic puzzles in colour. The numbers tell you which
         </ol>
       </details>
       <div class="bar"><span id="pc-tools" class="tools"></span><span class="gap"></span>
-        <button id="pc-undo">Undo</button><button id="pc-check">Check</button><button id="pc-reset">Start over</button></div>
+        <button id="pc-undo">Undo</button><button id="pc-check">Check</button><button id="pc-reset">Start over</button><button id="pc-full" aria-pressed="false">&#x26F6; Full screen</button></div>
       <p id="pc-msg" class="msg" aria-live="polite"></p>
       <div id="pc-wrap"><canvas id="pc-board" role="img" aria-label="Puzzle grid"></canvas></div>
-      <p class="after"><a href="#" id="pc-back">&larr; All colour puzzles</a> <a href="#" id="pc-next" hidden>Next puzzle &rarr;</a></p>
+      <p class="after" id="pc-after"><a href="#" id="pc-back">&larr; All colour puzzles</a> <a href="#" id="pc-next" hidden>Next puzzle &rarr;</a></p>
     </div>
   </article>
 
   <script is:inline src="/bob/picture-puzzles/nono_colour.js"></script>
   <script is:inline define:vars={{ DATA: data }}>
   (function () {
-    const N = window.PPColour, $ = id => document.getElementById(id), KEY = 'bob_colour_puzzles_v1';
+    const N = window.PPColour, $ = id => document.getElementById(id), A = document.querySelector('.pc'), KEY = 'bob_colour_puzzles_v1';
     const UI = { bg: '#111111', line: '#3a3a3a', bold: '#8a8a8a', x: '#6a6a6a', dim: '#4a4a4a', accent: '#e87c2e' };
     const P = DATA.puzzles.map((p, i) => ({ ...p, n: i + 1, g: p.rows.map(r => [...r].map(Number)), w: p.rows[0].length, h: p.rows.length }));
     P.forEach(p => { p.clues = N.clues(p.g); });
@@ -52,7 +52,7 @@ const description = 'Picture logic puzzles in colour. The numbers tell you which
     let keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const stars = n => '\u2605'.repeat(n) + '\u2606'.repeat(3 - n);
-    let cur = null, m = null, tool = 1, hist = [], geo = null, paint = null, quiet = false;
+    let cur = null, m = null, tool = 1, hist = [], geo = null, paint = null, quiet = false, full = false, howWas = false;
 
     function thumb(p, px) {
       const c = document.createElement('canvas'); c.width = p.w * px; c.height = p.h * px; const x = c.getContext('2d');
@@ -60,7 +60,7 @@ const description = 'Picture logic puzzles in colour. The numbers tell you which
       return c;
     }
     function showList() {
-      cur = null; $('pc-list-view').hidden = false; $('pc-play-view').hidden = true; $('pc-title').textContent = 'Colour puzzles';
+      setFull(false); cur = null; $('pc-list-view').hidden = false; $('pc-play-view').hidden = true; $('pc-title').textContent = 'Colour puzzles';
       document.title = 'Colour picture puzzles - Bob\u2019s Workshop';
       const L = $('pc-list'); L.textContent = '';
       P.forEach(p => { const done = (save[p.id] || {}).done, a = el('a', 'card' + (done ? ' done' : '')); a.href = '#c' + p.n;
@@ -75,7 +75,7 @@ const description = 'Picture logic puzzles in colour. The numbers tell you which
       hist = []; tool = 1;
       $('pc-list-view').hidden = true; $('pc-play-view').hidden = false; $('pc-title').textContent = 'Colour puzzle ' + p.n;
       $('pc-hint').textContent = 'Hint: ' + p.hint; $('pc-msg').textContent = ''; $('pc-next').hidden = true;
-      if (Object.keys(save).length) $('pc-how').open = false;
+      if (!A.classList.contains('side')) $('pc-how').open = !Object.keys(save).length;
       const T = $('pc-tools'); T.textContent = '';
       p.palette.forEach((c, i) => { const b = el('button', 'tool', c.name); b.dataset.tool = i + 1; const d = el('i'); d.style.background = c.hex; b.prepend(d); T.appendChild(b); });
       const bx = el('button', 'tool', '\u2715 Blank'); bx.dataset.tool = -1; T.appendChild(bx);
@@ -87,8 +87,14 @@ const description = 'Picture logic puzzles in colour. The numbers tell you which
     function layout() {
       if (!cur) return; const cv = $('pc-board'), dpr = window.devicePixelRatio || 1, p = cur;
       const rl = Math.max(1, ...p.clues.rows.map(r => r.reduce((a, c) => a + (c[0] < 10 ? 0.62 : 0.9), 0))), cl = Math.max(1, ...p.clues.cols.map(r => r.length));
-      const W = $('pc-wrap').clientWidth, H = Math.max(260, window.innerHeight * 0.72);
-      const cell = Math.max(12, Math.floor(Math.min((W - 4) / (p.w + rl + 0.3), (H - 4) / (p.h + cl * 0.75 + 0.3), 46)));
+      // full screen on a wide window: the instructions sit open in a panel to the left of the board; on a narrow one they stay a line you can open
+      const how = $('pc-how'), side = full && window.innerWidth >= 900;
+      if (side && !A.classList.contains('side')) howWas = how.open;
+      if (!side && A.classList.contains('side')) how.open = howWas;
+      A.classList.toggle('side', side);
+      if (side) { how.open = true; how.style.top = $('pc-wrap').offsetTop + 'px'; } else how.style.top = '';
+      const W = $('pc-wrap').clientWidth, H = full ? Math.max(200, window.innerHeight - $('pc-wrap').getBoundingClientRect().top - $('pc-after').offsetHeight - 40) : Math.max(260, window.innerHeight * 0.72);
+      const cell = Math.max(12, Math.floor(Math.min((W - 4) / (p.w + rl + 0.3), (H - 4) / (p.h + cl * 0.75 + 0.3), full ? 72 : 46)));
       const ox = Math.ceil(cell * (rl + 0.3)), oy = Math.ceil(cell * (cl * 0.75 + 0.3));
       geo = { cell, ox, oy }; const cw = ox + p.w * cell + 2, ch = oy + p.h * cell + 2;
       cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
@@ -144,8 +150,27 @@ const description = 'Picture logic puzzles in colour. The numbers tell you which
       $('pc-msg').textContent = wrong ? (wrong === 1 ? '1 mark is wrong.' : wrong + ' marks are wrong.') + ' Undo takes you back a step.' : left ? 'All good so far. ' + left + (left === 1 ? ' square' : ' squares') + ' still to ink.' : 'Every square is right.'; };
     $('pc-back').onclick = $('pc-home').onclick = ev => { ev.preventDefault(); location.hash = ''; };
 
-    function route() { const k = /^#c(\d+)$/.exec(location.hash), p = k && P[+k[1] - 1]; if (p) open(p); else showList(); window.scrollTo(0, 0); }
+    function route() { const k = /^#c(\d+)(@full)?$/.exec(location.hash), p = k && P[+k[1] - 1]; if (p) open(p); else showList(); window.scrollTo(0, 0);
+      if (p && k[2]) { quiet = true; setFull(true); quiet = false; } }   // #c3@full: a still of the full-screen layout, for checking
     window.addEventListener('hashchange', route); window.addEventListener('resize', layout);
+    $('pc-how').addEventListener('toggle', layout);
+    // Full screen: the game fills the window (and the whole screen where the browser allows it). Esc or the button leaves.
+    function setFull(on) {
+      if (on === full) return; full = on;
+      A.classList.toggle('full', on); document.documentElement.classList.toggle('pc-lock', on);
+      const b = $('pc-full'); b.innerHTML = on ? '&#10005; Exit full screen' : '&#x26F6; Full screen'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const de = document.documentElement;
+      try {
+        if (on && de.requestFullscreen && !quiet) { const q = de.requestFullscreen(); if (q && q.catch) q.catch(() => {}); }
+        else if (!on && document.fullscreenElement && document.exitFullscreen) { const q = document.exitFullscreen(); if (q && q.catch) q.catch(() => {}); }
+      } catch (e) {}
+      if (on) A.scrollTop = 0;
+      if (cur) layout();
+      else if (!on && A.classList.contains('side')) { A.classList.remove('side'); $('pc-how').open = howWas; $('pc-how').style.top = ''; }
+    }
+    $('pc-full').onclick = () => setFull(!full);
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setFull(false); else layout(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && full) setFull(false); });
 
     if (location.hash === '#selftest') {           // leaves the visitor's own progress alone
       const mine = save, notes = [], real = keep; let n = 0; save = {}; keep = () => {};     // the test must not write to saved progress
@@ -161,6 +186,22 @@ const description = 'Picture logic puzzles in colour. The numbers tell you which
       }
       save = mine; keep = real; showList();
       document.title = 'COLOURTEST ' + n + '/' + P.length + ' ' + (notes.join(',') || 'clean');
+    } else if (location.hash === '#fulltest') {     // test hook: the full-screen layout, without asking the browser for the real thing
+      const mine = save, real = keep, notes = []; save = {}; keep = () => {}; quiet = true;
+      const tall = P.reduce((a, p) => (p.h > a.h ? p : a), P[0]);
+      for (const p of [P[0], tall]) {
+        open(p); layout(); layout(); const c1 = geo.cell; setFull(true); layout();
+        const r = $('pc-board').getBoundingClientRect(), f = $('pc-after').getBoundingClientRect(), g = A.getBoundingClientRect();
+        if (Math.abs(g.width - window.innerWidth) > 2 || Math.abs(g.height - window.innerHeight) > 2) notes.push(p.id + ':not-filling');
+        if (window.innerHeight >= 480 && f.bottom > window.innerHeight + 1) notes.push(p.id + ':does-not-fit');
+        if (r.right > window.innerWidth + 1 || r.left < -1) notes.push(p.id + ':too-wide');
+        const hw = $('pc-how'), hr = hw.getBoundingClientRect(), sum = hw.querySelector('summary').getBoundingClientRect();   // the instructions can still be read
+        if (sum.height < 10 || sum.width < 40) notes.push(p.id + ':no-instructions');
+        if (window.innerWidth >= 900 && (!hw.open || hr.right > r.left + 1 || hr.left < 0)) notes.push(p.id + ':panel-wrong');
+        setFull(false); layout(); layout(); if (A.classList.contains('full') || geo.cell !== c1) notes.push(p.id + ':no-exit');
+      }
+      save = mine; keep = real; showList();
+      document.title = 'FULLTEST ' + (notes.join(',') || 'clean');
     } else route();
   })();
   </script>
@@ -190,4 +231,11 @@ const description = 'Picture logic puzzles in colour. The numbers tell you which
   .pc .msg { min-height: 1.6rem; margin: 0 0 .4rem; font-weight: 600; color: var(--color-text-secondary); } .pc .msg.ok { color: var(--color-accent); } .pc .msg.bad { color: #e05a4f; }
   .pc #pc-wrap { display: flex; justify-content: center; user-select: none; -webkit-user-select: none; } .pc #pc-board { touch-action: none; cursor: pointer; }
   .pc .after { display: flex; justify-content: space-between; margin: 1.2rem 0 0; } .pc .after a { color: var(--color-accent); }
+  .pc.full { position: fixed; inset: 0; z-index: 55; overflow: auto; max-width: none; margin: 0; background: var(--color-bg); padding: .9rem clamp(.75rem, 3vw, 2rem) .6rem; }
+  .pc.full .crumb { display: none; } .pc.full h1 { font-size: 1.35rem; margin-bottom: .6rem; } .pc.full .hint { margin: 0 0 .5rem; font-size: .92rem; }
+  .pc.full .box { margin-bottom: .5rem; padding: .35rem .8rem; font-size: .88rem; } .pc.full .after { margin-top: .6rem; }
+  .pc.full.side .box { position: absolute; left: clamp(.75rem, 3vw, 2rem); width: 232px; margin: 0; padding: .6rem .9rem; }
+  .pc.full.side .box summary { pointer-events: none; list-style: none; } .pc.full.side .box summary::-webkit-details-marker { display: none; }
+  .pc.full.side #pc-wrap { margin: 0 252px; }
+  html.pc-lock, html.pc-lock body { overflow: hidden; }
 </style>
