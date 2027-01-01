@@ -1,0 +1,281 @@
+---
+// Make your own picture puzzle (Bob's Workshop, 2027-01-01). Draw on a grid, or start from a photo of a drawing; the page
+// runs the same line-by-line solver as the books (public/bob/picture-puzzles/nono.js) and says whether the picture can be
+// solved without guessing. "Get the link" packs the picture into the address itself (#c=...), so there is no account,
+// no upload and no server: the photo, the drawing and the link never leave the visitor's device unless they send the link.
+// Check: #selftest draws, breaks, repairs and round-trips a picture and writes the result into document.title.
+import BaseLayout from '../../../../layouts/BaseLayout.astro';
+
+const title = "Make your own picture puzzle - Bob's Workshop";
+const description = "Draw a picture on a grid, or start from a photo of a drawing, and turn it into a logic puzzle. The page tells you when it can be solved without guessing, then gives you a link to send to a friend.";
+---
+
+<BaseLayout title={title} description={description}>
+  <article class="pm">
+    <p class="crumb"><a href="/bob/">Bob's Workshop</a> / <a href="/bob/picture-puzzles/">Picture puzzles</a> / Make your own</p>
+    <h1>Make your own</h1>
+    <p class="lede">Draw a picture in the grid. The numbers around it are the puzzle: they change as you draw. When the
+      page says it can be solved without guessing, get the link and send it to someone.</p>
+
+    <div class="bar">
+      <label>Wide <select id="pm-w"></select></label>
+      <label>Tall <select id="pm-h"></select></label>
+      <span class="gap"></span>
+      <button id="pm-undo">Undo</button><button id="pm-flip">Swap ink and blank</button><button id="pm-clear">Clear</button>
+    </div>
+    <p id="pm-status" class="status" aria-live="polite"></p>
+    <div id="pm-wrap"><canvas id="pm-board" role="img" aria-label="Drawing grid"></canvas></div>
+    <p class="fixrow"><button id="pm-fix" hidden>Fix it for me</button></p>
+
+    <details class="box" id="pm-photo">
+      <summary>Start from a photo or a drawing</summary>
+      <p>Draw something bold with a dark pen on white paper, take a photo of it, and choose the photo here. Simple shapes
+        work best. The picture stays on your device: it is not sent anywhere.</p>
+      <p><input type="file" id="pm-file" accept="image/*" /></p>
+      <p id="pm-dark-row" hidden><label>Lighter <input type="range" id="pm-dark" min="20" max="235" value="128" /> Darker</label></p>
+      <p id="pm-photo-msg" class="note"></p>
+    </details>
+
+    <div class="box">
+      <label class="fld">What is it? <span class="note">Shown only after the puzzle is solved.</span>
+        <input type="text" id="pm-name" maxlength="30" placeholder="a dragon" autocomplete="off" /></label>
+      <label class="fld">A hint <span class="note">Shown above the puzzle. You can leave it empty.</span>
+        <input type="text" id="pm-hint" maxlength="80" placeholder="It breathes fire." autocomplete="off" /></label>
+      <p class="go"><button id="pm-link" class="primary">Get the link</button></p>
+      <div id="pm-out" hidden>
+        <textarea id="pm-url" readonly rows="3" aria-label="Link to your puzzle"></textarea>
+        <p class="go"><button id="pm-copy">Copy the link</button><button id="pm-share" hidden>Share</button><a id="pm-try" href="#">Try it yourself &rarr;</a></p>
+        <p id="pm-out-msg" class="note" aria-live="polite"></p>
+      </div>
+    </div>
+    <p class="note">Your drawing is kept in this browser so you can come back to it. Anyone you send the link to can see the
+      picture's name and hint, so do not put anything private in them.</p>
+  </article>
+
+  <script is:inline src="/bob/picture-puzzles/nono.js"></script>
+  <script is:inline>
+  (function () {
+    const N = window.PPNono, $ = id => document.getElementById(id);
+    const KEY = 'bob_picture_puzzles_draft_v1', MIN = 5, MAXS = 15;
+    const C = { bg: '#111111', line: '#3a3a3a', bold: '#8a8a8a', ink: '#f0f0f0', clue: '#f0f0f0', accent: '#e87c2e', bad: 'rgba(224,90,79,.55)' };
+    let w = 10, h = 10, g = null, hist = [], geo = null, un = [], timer = 0, lum = null;
+    const blank = (ww, hh) => Array.from({ length: hh }, () => new Array(ww).fill(0));
+    const inkCount = () => g.reduce((a, r) => a + r.reduce((b, v) => b + v, 0), 0);
+    const stars = n => '\u2605'.repeat(n) + '\u2606'.repeat(3 - n);
+
+    function load() {
+      try { const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+        if (d && Array.isArray(d.g) && d.g.length >= MIN && d.g.length <= MAXS && d.g.every(r => Array.isArray(r) && r.length === d.g[0].length) && d.g[0].length >= MIN && d.g[0].length <= MAXS) {
+          g = d.g.map(r => r.map(v => (v === 1 ? 1 : 0))); h = g.length; w = g[0].length; $('pm-name').value = String(d.name || '').slice(0, 30); $('pm-hint').value = String(d.hint || '').slice(0, 80); return; }
+      } catch (e) {}
+      g = blank(w, h);
+    }
+    const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ g, name: $('pm-name').value, hint: $('pm-hint').value })); } catch (e) {} };
+
+    function layout() {
+      const cv = $('pm-board'), dpr = window.devicePixelRatio || 1, c = N.clues(g);
+      const rl = Math.max(1, ...c.rows.map(r => (r.length ? r : [0]).reduce((a, n) => a + (n < 10 ? 0.62 : 0.9), 0)));
+      const cl = Math.max(1, ...c.cols.map(r => Math.max(1, r.length)));
+      // Room for three numbers a line from the start, so the grid does not jump about with the first few squares drawn.
+      const rlMax = Math.max(rl, 3 * 0.62), clMax = Math.max(cl, 3);
+      const W = $('pm-wrap').clientWidth, H = Math.max(260, window.innerHeight * 0.7);
+      const cell = Math.max(12, Math.floor(Math.min((W - 4) / (w + rlMax + 0.3), (H - 4) / (h + clMax * 0.75 + 0.3), 44)));
+      const ox = Math.ceil(cell * (rlMax + 0.3)), oy = Math.ceil(cell * (clMax * 0.75 + 0.3));
+      geo = { cell, ox, oy, c };
+      const cw = ox + w * cell + 2, ch = oy + h * cell + 2;
+      cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+      cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+    function draw() {
+      const cv = $('pm-board'), c = cv.getContext('2d'), { cell, ox, oy } = geo, cl = geo.c;
+      c.clearRect(0, 0, cv.width, cv.height);
+      c.fillStyle = C.bg; c.fillRect(ox, oy, w * cell, h * cell);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (g[y][x]) { c.fillStyle = C.ink; c.fillRect(ox + x * cell + 1.5, oy + y * cell + 1.5, cell - 3, cell - 3); }
+      c.fillStyle = C.bad; for (const [x, y] of un) c.fillRect(ox + x * cell, oy + y * cell, cell, cell);
+      for (const pass of [0, 1]) {
+        for (let i = 0; i <= w; i++) { const b = i % 5 === 0 || i === w; if (b != pass) continue;
+          c.strokeStyle = b ? C.bold : C.line; c.lineWidth = b ? 2 : 1; c.beginPath(); c.moveTo(ox + i * cell, oy); c.lineTo(ox + i * cell, oy + h * cell); c.stroke(); }
+        for (let j = 0; j <= h; j++) { const b = j % 5 === 0 || j === h; if (b != pass) continue;
+          c.strokeStyle = b ? C.bold : C.line; c.lineWidth = b ? 2 : 1; c.beginPath(); c.moveTo(ox, oy + j * cell); c.lineTo(ox + w * cell, oy + j * cell); c.stroke(); }
+      }
+      c.font = '600 ' + Math.round(cell * 0.52) + 'px Inter, system-ui, sans-serif'; c.textBaseline = 'middle'; c.fillStyle = C.clue;
+      cl.rows.forEach((r, y) => { c.textAlign = 'right'; let rr = ox - cell * 0.2;
+        [...(r.length ? r : [0])].reverse().forEach(n => { c.fillText(n, rr, oy + y * cell + cell / 2); rr -= cell * (n < 10 ? 0.62 : 0.9); }); });
+      cl.cols.forEach((r, x) => { c.textAlign = 'center';
+        [...(r.length ? r : [0])].reverse().forEach((n, k) => c.fillText(n, ox + x * cell + cell / 2, oy - cell * 0.45 - k * cell * 0.75)); });
+    }
+    // After every change: new numbers straight away, the (slower) solver a moment later so drawing stays smooth.
+    function changed() {
+      geo.c = N.clues(g); un = []; draw(); keep(); $('pm-out').hidden = true;
+      clearTimeout(timer); timer = setTimeout(check, 120);
+      $('pm-status').textContent = inkCount() ? 'Checking\u2026' : 'Tap or drag in the grid to draw.'; $('pm-status').className = 'status'; $('pm-fix').hidden = true;
+    }
+    function check() {
+      clearTimeout(timer);
+      const S = $('pm-status');
+      if (!inkCount()) { un = []; S.textContent = 'Tap or drag in the grid to draw.'; S.className = 'status'; $('pm-fix').hidden = true; draw(); return null; }
+      un = N.unknown(g);
+      if (!un.length) { const gr = N.grade(g); S.textContent = 'This can be solved without guessing. ' + 'It is ' + (gr.word === 'easy' ? 'an easy' : gr.word === 'medium' ? 'a medium' : 'a hard') + ' one.'; S.className = 'status ok'; $('pm-fix').hidden = true; draw(); return gr; }
+      S.textContent = (un.length === 1 ? '1 square' : un.length + ' squares') + ' cannot be worked out from the numbers (shown in red). Change the picture a little there, or press Fix it for me.';
+      S.className = 'status bad'; $('pm-fix').hidden = false; draw(); return null;
+    }
+    function resize(nw, nh) {                     // keeps what is drawn, top left
+      const ng = blank(nw, nh);
+      for (let y = 0; y < Math.min(h, nh); y++) for (let x = 0; x < Math.min(w, nw); x++) ng[y][x] = g[y][x];
+      hist.push(g); g = ng; w = nw; h = nh; layout(); changed();
+    }
+    function fix() {                              // one square at a time, each the change that helps most; all of it is one Undo
+      const before = g.map(r => r.slice()); let n = 0;
+      while (n < 60) { const f = N.repair(g); if (!f) break; g[f.y][f.x] = f.v; n++; if (!f.left) break; }
+      if (!n) { $('pm-status').textContent = 'I could not find a small change that fixes it. Try joining loose squares to the rest of the picture.'; return 0; }
+      hist.push(before); geo.c = N.clues(g); keep(); const gr = check();
+      $('pm-status').textContent = (gr ? 'Fixed by changing ' : 'Closer, after changing ') + (n === 1 ? '1 square' : n + ' squares') + '. ' + (gr ? 'It can be solved without guessing now. ' + 'It is ' + (gr.word === 'easy' ? 'an easy' : gr.word === 'medium' ? 'a medium' : 'a hard') + ' one.' : 'Press again, or change it yourself.');
+      layout(); return n;
+    }
+
+    /* ---- drawing ---- */
+    let paint = null;
+    const B = $('pm-board');
+    const cellAt = ev => { const r = B.getBoundingClientRect(), x = Math.floor((ev.clientX - r.left - geo.ox) / geo.cell), y = Math.floor((ev.clientY - r.top - geo.oy) / geo.cell);
+      return x >= 0 && y >= 0 && x < w && y < h ? [x, y] : null; };
+    B.addEventListener('pointerdown', ev => { const p = cellAt(ev); if (!p) return; ev.preventDefault();
+      try { B.setPointerCapture(ev.pointerId); } catch (e) {}
+      hist.push(g.map(r => r.slice())); if (hist.length > 200) hist.shift();
+      paint = g[p[1]][p[0]] ? 0 : 1; g[p[1]][p[0]] = paint; changed(); });
+    B.addEventListener('pointermove', ev => { if (paint === null) return; const p = cellAt(ev); if (!p || g[p[1]][p[0]] === paint) return; g[p[1]][p[0]] = paint; changed(); });
+    const up = () => { paint = null; };
+    B.addEventListener('pointerup', up); B.addEventListener('pointercancel', up);
+    B.addEventListener('contextmenu', ev => ev.preventDefault());
+
+    $('pm-undo').onclick = () => { const p = hist.pop(); if (!p) return; g = p; h = g.length; w = g[0].length; $('pm-w').value = w; $('pm-h').value = h; layout(); changed(); };
+    $('pm-clear').onclick = () => { if (!inkCount()) return; hist.push(g); g = blank(w, h); layout(); changed(); };
+    $('pm-flip').onclick = () => { hist.push(g); g = g.map(r => r.map(v => 1 - v)); layout(); changed(); };
+    $('pm-fix').onclick = fix;
+    for (const id of ['pm-w', 'pm-h']) { const s = $(id); for (let n = MIN; n <= MAXS; n++) { const o = document.createElement('option'); o.value = n; o.textContent = n; s.appendChild(o); }
+      s.onchange = () => resize(+$('pm-w').value, +$('pm-h').value); }
+    $('pm-name').oninput = $('pm-hint').oninput = () => { keep(); $('pm-out').hidden = true; };
+
+    /* ---- the link ---- */
+    function link() { return location.origin + '/bob/picture-puzzles/#c=' + N.encode({ g, name: $('pm-name').value, hint: $('pm-hint').value }); }
+    $('pm-link').onclick = () => {
+      const O = $('pm-out'), M = $('pm-out-msg');
+      if (!inkCount()) { O.hidden = true; $('pm-status').textContent = 'Draw something first.'; $('pm-status').className = 'status bad'; return; }
+      const gr = check(), url = link();
+      $('pm-url').value = url; $('pm-try').href = url; O.hidden = false; $('pm-share').hidden = !navigator.share;
+      M.textContent = gr ? 'Send this link to anyone. It opens your puzzle on this site.' : 'You can send this, but it needs a guess in places. The squares in red are the trouble.';
+    };
+    $('pm-copy').onclick = async () => { const t = $('pm-url'), M = $('pm-out-msg');
+      try { await navigator.clipboard.writeText(t.value); M.textContent = 'Copied.'; } catch (e) { t.focus(); t.select(); M.textContent = 'Press Ctrl+C (or hold and choose Copy) to copy it.'; } };
+    $('pm-share').onclick = () => { navigator.share({ title: 'A picture puzzle for you', text: 'I made you a picture puzzle.', url: $('pm-url').value }).catch(() => {}); };
+
+    /* ---- from a photo: shrink, find the dark marks, fit them into the grid. Nothing is uploaded. ---- */
+    function otsu(a) {                            // the darkness level that best splits pen from paper
+      const hist = new Array(256).fill(0); for (const v of a) hist[v]++;
+      let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+      let sb = 0, wb = 0, best = 0, t = 127, t2 = 127;
+      for (let i = 0; i < 256; i++) { wb += hist[i]; if (!wb) continue; const wf = a.length - wb; if (!wf) break; sb += i * hist[i];
+        const mb = sb / wb, mf = (sum - sb) / wf, v = wb * wf * (mb - mf) * (mb - mf);
+        if (v > best * 1.0000001) { best = v; t = t2 = i; } else if (v >= best * 0.9999999) t2 = i; }
+      return Math.round((t + t2) / 2) + 1;            // the middle of the empty gap between pen and paper; "dark" means below this
+    }
+    function gridFromLum(L, T) {                  // L = { a: Uint8Array of brightness, w, h }. -> grid or null when nothing is dark
+      let x0 = L.w, y0 = L.h, x1 = -1, y1 = -1;
+      for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (L.a[y * L.w + x] < T) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 < 0) return null;
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, s = Math.min(w / bw, h / bh);
+      const cols = Math.max(1, Math.min(w, Math.round(bw * s))), rows = Math.max(1, Math.min(h, Math.round(bh * s)));
+      const offx = Math.floor((w - cols) / 2), offy = Math.floor((h - rows) / 2), out = blank(w, h);
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const ax = x0 + Math.floor(c * bw / cols), bx = Math.max(ax + 1, x0 + Math.floor((c + 1) * bw / cols)), ay = y0 + Math.floor(r * bh / rows), by = Math.max(ay + 1, y0 + Math.floor((r + 1) * bh / rows));
+        let dark = 0, all = 0;
+        for (let y = ay; y < by; y++) for (let x = ax; x < bx; x++) { all++; if (L.a[y * L.w + x] < T) dark++; }
+        if (dark >= all * 0.35) out[offy + r][offx + c] = 1;
+      }
+      return out;
+    }
+    function usePhoto(T) {
+      const ng = gridFromLum(lum, T), M = $('pm-photo-msg');
+      if (!ng) { M.textContent = 'I could not find any dark marks in that picture. Slide toward Darker, or try a bolder drawing.'; return; }
+      g = ng; layout(); changed();
+      M.textContent = 'There it is, ' + w + ' by ' + h + '. Move the slider if it is too thin or too blotchy, change Wide and Tall for more detail, then tidy it up by hand.';
+    }
+    $('pm-file').onchange = ev => {
+      const f = ev.target.files && ev.target.files[0], M = $('pm-photo-msg'); if (!f) return;
+      const img = new Image(), url = URL.createObjectURL(f);
+      img.onload = () => {
+        const k = Math.min(1, 320 / Math.max(img.width, img.height)), cw = Math.max(1, Math.round(img.width * k)), ch = Math.max(1, Math.round(img.height * k));
+        const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const c = cv.getContext('2d', { willReadFrequently: true });
+        c.fillStyle = '#fff'; c.fillRect(0, 0, cw, ch); c.drawImage(img, 0, 0, cw, ch); URL.revokeObjectURL(url);
+        const d = c.getImageData(0, 0, cw, ch).data, a = new Uint8Array(cw * ch);
+        for (let i = 0; i < a.length; i++) a[i] = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]);
+        lum = { a, w: cw, h: ch }; const T = Math.max(20, Math.min(235, otsu(a)));
+        hist.push(g.map(r => r.slice())); $('pm-dark').value = T; $('pm-dark-row').hidden = false; usePhoto(T);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); M.textContent = 'That file did not open as a picture.'; };
+      img.src = url;
+    };
+    $('pm-dark').oninput = () => { if (lum) usePhoto(+$('pm-dark').value); };
+    window.addEventListener('resize', layout);
+
+    load();
+    if (location.hash.indexOf('#c=') === 0) {      // a puzzle link opened here becomes a drawing to change (sizes outside 5..15 are left alone)
+      const d = N.decode(location.hash.slice(3));
+      if (d && d.w >= MIN && d.w <= MAXS && d.h >= MIN && d.h <= MAXS) { g = d.g; w = d.w; h = d.h; $('pm-name').value = d.name; $('pm-hint').value = d.hint; }
+    }
+    $('pm-w').value = w; $('pm-h').value = h; layout(); geo.c = N.clues(g); check();
+
+    if (location.hash === '#selftest') {           // leaves the visitor's own draft alone
+      const mine = localStorage.getItem(KEY), notes = [];
+      const set = rows => { g = rows.map(r => [...r].map(c => (c === '#' ? 1 : 0))); h = g.length; w = g[0].length; layout(); geo.c = N.clues(g); };
+      set(['.##....##.', '####..####', '##########', '##########', '##########', '.########.', '..######..', '...####...', '....##....', '..........'].slice(0, 9));
+      if (!check()) notes.push('heart-not-solvable');
+      $('pm-name').value = 'heart'; $('pm-hint').value = 'It beats.'; $('pm-link').onclick();
+      const code = $('pm-url').value.split('#c=')[1], d = N.decode(code || '');
+      if (!d || d.name !== 'heart' || d.hint !== 'It beats.' || JSON.stringify(d.g) !== JSON.stringify(g)) notes.push('link');
+      set(['#.#.#.', '.#.#.#', '#.#.#.', '.#.#.#', '#.#.#.', '.#.#.#']);
+      if (check() || !un.length || $('pm-fix').hidden) notes.push('checkerboard-called-solvable');
+      fix(); fix(); fix(); if (N.unknown(g).length) notes.push('fix-did-not-finish');
+      // a fake "photo": a dark plus sign on white, off centre, must come out as a plus that fills the grid
+      const a = new Uint8Array(60 * 60).fill(240); for (let y = 10; y < 40; y++) for (let x = 20; x < 50; x++) if ((x >= 30 && x < 40) || (y >= 20 && y < 30)) a[y * 60 + x] = 30;
+      w = 9; h = 9; const pg = gridFromLum({ a, w: 60, h: 60 }, otsu(a));
+      if (!pg || pg.map(r => r.join('')).join('/') !== '000111000/000111000/000111000/111111111/111111111/111111111/000111000/000111000/000111000') notes.push('photo:' + (pg ? pg.map(r => r.join('')).join('/') : 'none'));
+      if (gridFromLum({ a: new Uint8Array(100).fill(250), w: 10, h: 10 }, 128)) notes.push('blank-photo-made-a-picture');
+      document.title = 'MAKETEST ' + (notes.join(',') || 'clean');
+      if (mine === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, mine);
+    }
+  })();
+  </script>
+</BaseLayout>
+
+<style is:global>
+  .pm { max-width: 860px; margin: 0 auto; }
+  .pm .crumb { font-size: .85rem; color: var(--color-text-secondary); margin: 0 0 1.5rem; }
+  .pm .crumb a { color: var(--color-text-secondary); }
+  .pm .crumb a:hover { color: var(--color-accent); }
+  .pm h1 { font-size: clamp(1.9rem, 5vw, 2.5rem); font-weight: 700; line-height: 1.15; margin: 0 0 1rem; color: var(--color-text-primary); }
+  .pm .lede { color: var(--color-text-secondary); font-size: 1.05rem; line-height: 1.75; max-width: 62ch; margin: 0 0 1.5rem; }
+  .pm .bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 .7rem; color: var(--color-text-secondary); font-size: .92rem; }
+  .pm .bar .gap { flex: 1; min-width: .5rem; }
+  .pm button, .pm select, .pm input[type=text], .pm textarea { font: inherit; font-size: .92rem; border-radius: 8px; background: var(--color-surface); color: var(--color-text-primary); border: 1px solid var(--color-border); }
+  .pm button { font-weight: 600; min-height: 44px; padding: .5rem .95rem; cursor: pointer; transition: border-color .15s, background .15s; }
+  .pm button:hover { border-color: var(--color-accent); }
+  .pm button.primary, .pm #pm-fix { background: var(--color-accent); border-color: var(--color-accent); color: #0a0a0a; }
+  .pm select { min-height: 44px; padding: .3rem .5rem; margin-left: .25rem; }
+  .pm .status { min-height: 3.2rem; margin: 0 0 .4rem; font-weight: 600; color: var(--color-text-secondary); line-height: 1.5; }
+  .pm .status.ok { color: var(--color-accent); }
+  .pm .status.bad { color: #e05a4f; }
+  .pm #pm-wrap { display: flex; justify-content: center; user-select: none; -webkit-user-select: none; }
+  .pm #pm-board { touch-action: none; cursor: crosshair; }
+  .pm .fixrow { min-height: 44px; margin: .8rem 0 1.5rem; text-align: center; }
+  .pm .box { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; padding: 1rem 1.25rem; margin: 0 0 1rem; color: var(--color-text-secondary); line-height: 1.65; }
+  .pm .box summary { cursor: pointer; color: var(--color-text-primary); font-weight: 600; }
+  .pm .box p { margin: .7rem 0 0; }
+  .pm .fld { display: block; color: var(--color-text-primary); font-weight: 600; margin: 0 0 1rem; }
+  .pm .fld input { display: block; width: 100%; box-sizing: border-box; min-height: 44px; padding: .5rem .75rem; margin-top: .35rem; background: var(--color-bg, #0a0a0a); font-weight: 400; }
+  .pm .note { color: var(--color-text-secondary); font-size: .88rem; font-weight: 400; }
+  .pm .go { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; }
+  .pm .go a { color: var(--color-accent); }
+  .pm textarea { display: block; width: 100%; box-sizing: border-box; padding: .6rem .75rem; margin-top: 1rem; background: var(--color-bg, #0a0a0a); font-family: var(--font-mono); font-size: .8rem; word-break: break-all; resize: vertical; }
+  .pm input[type=range] { vertical-align: middle; width: min(60%, 260px); accent-color: var(--color-accent); }
+</style>

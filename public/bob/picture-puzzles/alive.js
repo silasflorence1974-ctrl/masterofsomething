@@ -134,13 +134,34 @@
 
   function rng(s) { return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
+  // A picture with no creature of its own (the daily ones, the bigger book, anything a visitor drew) still gets an ending:
+  // the dust gathers into the picture itself, soft-filled and outlined, which floats, sways, twirls when tapped and drifts up.
+  const GENERIC = { mode: 2, face: 1, pulse: 0, sway: 0.1, fx: 3, fp: [0, 0, 1.12, 0.6], tip: 'Tap to twirl it.' };
+  function drawGrid(c, g) {
+    const h = g.length, w = g[0].length, u = 1.8 / Math.max(w, h), x0 = -w * u / 2, y0 = -h * u / 2, at = (x, y) => y >= 0 && y < h && x >= 0 && x < w && g[y][x] === 1;
+    c.fillStyle = 'rgba(255,255,255,.34)'; c.strokeStyle = '#fff'; c.lineWidth = Math.min(0.034, u * 0.3);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!at(x, y)) continue;
+      const px = x0 + x * u, py = y0 + y * u;
+      c.fillRect(px, py, u + 0.002, u + 0.002);
+      c.beginPath();                                    // only the edges that face a blank square: the outline of the picture
+      if (!at(x, y - 1)) { c.moveTo(px, py); c.lineTo(px + u, py); }
+      if (!at(x, y + 1)) { c.moveTo(px, py + u); c.lineTo(px + u, py + u); }
+      if (!at(x - 1, y)) { c.moveTo(px, py); c.lineTo(px, py + u); }
+      if (!at(x + 1, y)) { c.moveTo(px + u, py); c.lineTo(px + u, py + u); }
+      c.stroke();
+    }
+  }
+
   const cache = {};
-  function sampler(name) {
+  function sampler(name, grid) {
+    const own = !!SHAPES[name]; if (!own) name = 'grid:' + grid.map(r => r.join('')).join('/');
     if (cache[name]) return cache[name];
+    if (!own) for (const k of Object.keys(cache)) if (k.indexOf('grid:') === 0) delete cache[k];       // keep one drawn picture, not every one ever played
     const S = 256, K = 118, cv = document.createElement('canvas'); cv.width = cv.height = S;
     const c = cv.getContext('2d', { willReadFrequently: true });
     c.translate(S / 2, S / 2); c.scale(K, K); c.lineWidth = 0.034; c.lineJoin = 'round'; c.lineCap = 'round';
-    SHAPES[name].draw(pen(c));
+    if (own) SHAPES[name].draw(pen(c)); else drawGrid(c, grid);
     const d = c.getImageData(0, 0, S, S).data, cum = new Float32Array(S * S); let tot = 0;
     for (let i = 0; i < S * S; i++) { tot += d[i * 4 + 3]; cum[i] = tot; }
     return (cache[name] = { cum, tot, S, K });
@@ -246,10 +267,11 @@ void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.
 
   function play(o) {
     if (calm && !o.force) return false;
-    const shape = SHAPES[o.name]; if (!shape) return false;
+    if (!o.grid || !o.grid.length) return false;
+    const shape = SHAPES[o.name] || GENERIC;
     stop(false);
     if (!setup()) return false;
-    const r = rng(o.seed || 20270101), N = o.n || (coarse ? 14000 : 24000), sm = sampler(o.name);
+    const r = rng(o.seed || 20270101), N = o.n || (coarse ? 14000 : 24000), sm = sampler(o.name, o.grid);
     const g = o.grid, h = g.length, w = g[0].length, R = o.rect, inked = [];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (g[y][x]) inked.push([x, y]);
     if (!inked.length) return false;
@@ -386,5 +408,5 @@ void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.
     gl.drawArrays(gl.POINTS, 0, s.N);
   }
 
-  window.PPAlive = { has: n => !!SHAPES[n], tip: n => (SHAPES[n] || {}).tip || '', names: () => Object.keys(SHAPES), play, stop: () => stop(false), playing: () => !!run, calm };
+  window.PPAlive = { has: n => !!SHAPES[n], tip: n => (SHAPES[n] || GENERIC).tip, names: () => Object.keys(SHAPES), play, stop: () => stop(false), playing: () => !!run, calm };
 })();

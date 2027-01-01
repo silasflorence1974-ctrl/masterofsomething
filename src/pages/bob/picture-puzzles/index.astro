@@ -1,13 +1,17 @@
 ---
 // Picture puzzles (nonograms), Bob's Workshop. The pictures, the solver that proves each one needs no guessing, and the
-// printable book are in C:\Silas\projects\picture_puzzles; `site_data.py` there writes src/lib/bob_puzzles.json and the PDF.
+// printable books are in C:\Silas\projects\picture_puzzles; `site_data.py` there writes src/lib/bob_puzzles.json and the PDFs.
 // Progress lives in the visitor's own browser (localStorage); nothing is sent anywhere.
-// Opening the page with #selftest plays every puzzle from its answer and writes the result into document.title.
+// Ways in:  #b1-3 (book 1, puzzle 3; #p3 still works)   #daily (today's)   #daily=2027-01-05 (an earlier day)
+//           #c=<code> (a puzzle made on /bob/picture-puzzles/make/ and sent as a link)
+// Checks:   #selftest plays every puzzle from its answer and writes the result into document.title.
+//           #alive=<id>@<seconds> shows that picture's ending frozen at that moment.
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import puzzles from '../../../lib/bob_puzzles.json';
 
+const total = puzzles.sets.reduce((a, s) => a + s.puzzles.length, 0);
 const title = "Picture puzzles - Bob's Workshop";
-const description = "Twelve picture logic puzzles (nonograms) to play in your browser or print. Ink the squares the numbers describe and a picture appears. Every one is solvable without guessing.";
+const description = `A new picture logic puzzle (nonogram) every day, ${total} more to play or print, and a page to make your own and send it to a friend. Every one is solvable without guessing.`;
 ---
 
 <BaseLayout title={title} description={description}>
@@ -18,8 +22,13 @@ const description = "Twelve picture logic puzzles (nonograms) to play in your br
       <h1>Picture puzzles</h1>
       <p class="lede">A picture is hiding in each grid. The numbers tell you which squares to ink. You never have to
         guess: every puzzle here was checked by a solver that only uses logic, one line at a time.</p>
-      <p class="meta"><span id="pp-count"></span> <a class="print" href="/bob/picture-puzzles/picture-puzzles-book-1.pdf">Print the book (PDF, 15 pages)</a></p>
-      <div id="pp-list"></div>
+      <p id="pp-bad" class="msg bad" hidden></p>
+      <div id="pp-today" class="today"></div>
+      <div id="pp-sets"></div>
+      <a class="makeown" href="/bob/picture-puzzles/make/">
+        <span class="mk-t">Make your own</span>
+        <span class="mk-b">Draw a picture, or start from a photo of a drawing. The page tells you when it can be solved without guessing, then gives you a link to send to a friend.</span>
+      </a>
     </section>
 
     <section id="pp-game" hidden>
@@ -37,15 +46,17 @@ const description = "Twelve picture logic puzzles (nonograms) to play in your br
       </div>
       <p id="pp-msg" class="msg" aria-live="polite"></p>
       <div id="pp-wrap"><canvas id="pp-board" role="img" aria-label="Puzzle grid"></canvas></div>
+      <p id="pp-after" class="after" hidden></p>
       <div class="foot"><a href="/bob/picture-puzzles/" id="pp-all">&larr; All puzzles</a><a href="#" id="pp-live" hidden>&#9654; Bring it to life</a><a href="#" id="pp-next" hidden>Next puzzle &rarr;</a></div>
     </section>
   </article>
 
   <script type="application/json" id="pp-data" set:html={JSON.stringify(puzzles)}></script>
+  <script is:inline src="/bob/picture-puzzles/nono.js"></script>
   <script is:inline src="/bob/picture-puzzles/alive.js"></script>
   <script is:inline>
   (function () {
-    const P = JSON.parse(document.getElementById('pp-data').textContent);
+    const D = JSON.parse(document.getElementById('pp-data').textContent), N = window.PPNono;
     const $ = id => document.getElementById(id);
     const KEY = 'bob_picture_puzzles_v1';
     const C = { bg: '#111111', line: '#3a3a3a', bold: '#8a8a8a', ink: '#f0f0f0', x: '#6a6a6a', clue: '#f0f0f0', dim: '#555555', accent: '#e87c2e' };
@@ -55,10 +66,51 @@ const description = "Twelve picture logic puzzles (nonograms) to play in your br
 
     const runs = line => { const o = []; let n = 0; for (const c of line) { if (c === 1) n++; else if (n) { o.push(n); n = 0; } } if (n) o.push(n); return o; };
     const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
-    P.forEach(p => { p.g = p.rows.map(r => [...r].map(c => c === '#' ? 1 : 0)); p.h = p.g.length; p.w = p.g[0].length;
-      p.c = { rows: p.g.map(r => runs(r)), cols: p.g[0].map((_, x) => runs(p.g.map(r => r[x]))) }; });
+    const prep = p => { p.h = p.g.length; p.w = p.g[0].length;
+      p.c = { rows: p.g.map(r => runs(r)), cols: p.g[0].map((_, x) => runs(p.g.map(r => r[x]))) }; return p; };
+    const fromRows = p => { p.g = p.rows.map(r => [...r].map(c => c === '#' ? 1 : 0)); return prep(p); };
+    // Every book puzzle, in order. key = where its progress is saved (the picture's name, as in the first version of this page).
+    const ALL = [];
+    D.sets.forEach(s => s.puzzles.forEach((p, i) => { fromRows(p); p.kind = 'set'; p.key = p.id; p.route = '#' + s.id + '-' + (i + 1);
+      p.label = s.scene ? s.title + ', ' + (i + 1) + ' of ' + s.puzzles.length : s.title + ', puzzle ' + (i + 1); p.set = s; ALL.push(p); }));
+    D.daily.forEach(fromRows);
+
+    /* ---- the daily puzzle: the same picture for everyone on the same calendar day, by the visitor's own clock ---- */
+    const pad = n => (n < 10 ? '0' : '') + n;
+    const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const parse = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); if (!m) return null; const d = new Date(+m[1], +m[2] - 1, +m[3]); return iso(d) === s ? d : null; };
+    const dayNo = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) - 20819;   // day 0 = 2027-01-01, see site_data.py
+    const today = () => iso(new Date());
+    const nice = s => parse(s).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+    function dailyFor(s) {
+      const L = D.daily.length, src = D.daily[((dayNo(parse(s)) % L) + L) % L];
+      return Object.assign({}, src, { kind: 'daily', date: s, key: 'day:' + s, route: s === today() ? '#daily' : '#daily=' + s,
+        label: s === today() ? "Today's puzzle" : 'The puzzle for ' + nice(s) });
+    }
+    // Days in a row, ending today or (if today's is not found yet) yesterday. Only a puzzle solved on its own day counts.
+    function streak() {
+      const days = save._days || {}, d = new Date(); let n = 0;
+      if (!days[iso(d)]) d.setDate(d.getDate() - 1);
+      while (days[iso(d)]) { n++; d.setDate(d.getDate() - 1); }
+      return n;
+    }
+    function tidy() {                           // old daily boards and old link puzzles do not pile up in the browser for ever
+      const cut = new Date(); cut.setDate(cut.getDate() - 45); const c = iso(cut);
+      for (const k of Object.keys(save)) if (k.indexOf('day:') === 0 && k.slice(4) < c) delete save[k];
+      const links = Object.keys(save).filter(k => k.indexOf('c:') === 0).sort((a, b) => (save[b].t || 0) - (save[a].t || 0));
+      links.slice(30).forEach(k => delete save[k]);
+    }
+
+    /* ---- a puzzle from a link ---- */
+    function custom(code) {
+      const d = N && N.decode(code); if (!d) return null;
+      const gr = N.grade(d.g);
+      return prep({ kind: 'custom', id: 'c:' + code, key: 'c:' + code, route: '#c=' + code, g: d.g, name: d.name || 'the picture', hint: d.hint,
+        stars: gr.ok ? gr.stars : 0, guess: !gr.ok, label: 'A puzzle someone made' });
+    }
 
     let cur = null, st = null, mode = 1, hist = [], geo = null, won = false, ghost = 1, lines = '', flashes = [], fraf = 0;   // st cells: 0 empty, 1 ink, 2 x
+    let quiet = false;                              // the self-test wins 60-odd puzzles in one go: no animation for those
 
     const lineDone = (i, isRow) => same(runs(isRow ? st[i] : st.map(r => r[i])), isRow ? cur.c.rows[i] : cur.c.cols[i]);
     function solved() {
@@ -66,41 +118,93 @@ const description = "Twelve picture logic puzzles (nonograms) to play in your br
       for (let x = 0; x < cur.w; x++) if (!lineDone(x, false)) return false;
       return true;
     }
-    const stars = n => '\u2605'.repeat(n) + '\u2606'.repeat(3 - n);
+    const stars = n => (n ? '\u2605'.repeat(n) + '\u2606'.repeat(3 - n) : '');
     function thumb(g, px) {
       const cv = document.createElement('canvas'); cv.width = g[0].length * px; cv.height = g.length * px;
       const c = cv.getContext('2d'); c.fillStyle = C.accent;
       g.forEach((r, y) => r.forEach((v, x) => { if (v === 1) c.fillRect(x * px, y * px, px, px); }));
       return cv;
     }
-    function showList() {
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const began = s => !!(s && s.cells && s.cells.some(r => r.some(v => v)));
+
+    function showToday() {
+      const T = $('pp-today'), t = today(), p = dailyFor(t), s = save[p.key] || {}, n = streak();
+      T.innerHTML = '';
+      const a = el('a', 'tcard' + (s.done ? ' done' : '')); a.href = '#daily';
+      const pic = el('span', 'pic'); if (s.done) pic.appendChild(thumb(p.g, 6)); else pic.textContent = '?';
+      const body = el('span', 'tb');
+      body.append(el('span', 'tk', "Today's puzzle"), el('span', 'tt', s.done ? 'Found: ' + p.name : nice(t)),
+        el('span', 'ts', s.done ? 'A new one arrives at midnight.' : began(s) ? 'Started. Carry on \u2192' : p.w + ' \u00d7 ' + p.h + '  ' + stars(p.stars) + '  Play \u2192'));
+      a.append(pic, body);
+      const side = el('span', 'tstreak');
+      side.append(el('b', null, String(n)), el('span', null, n === 1 ? 'day in a row' : 'days in a row'));
+      a.append(side); T.appendChild(a);
+      const back = el('p', 'earlier'); back.append('Missed one? ');
+      for (let k = 1; k <= 6; k++) {
+        const d = new Date(); d.setDate(d.getDate() - k); const ds = iso(d), l = el('a', (save['day:' + ds] || {}).done ? 'done' : '');
+        l.href = '#daily=' + ds; l.textContent = d.toLocaleDateString(undefined, { weekday: 'short' }) + ((save['day:' + ds] || {}).done ? ' \u2713' : '');
+        l.title = nice(ds); back.append(l, ' ');
+      }
+      T.appendChild(back);
+    }
+    function showList(bad) {
       if (window.PPAlive) window.PPAlive.stop();
       cur = null; $('pp-game').hidden = true; $('pp-list-view').hidden = false;
-      const L = $('pp-list'); L.innerHTML = '';
-      let done = 0;
-      P.forEach((p, i) => {
-        const s = save[p.id] || {}, a = document.createElement('a');
-        if (s.done) done++;
-        a.className = 'card' + (s.done ? ' done' : ''); a.href = '#p' + (i + 1);
-        const pic = document.createElement('span'); pic.className = 'pic';
-        if (s.done) pic.appendChild(thumb(p.g, 4)); else pic.textContent = i + 1;
-        const t = document.createElement('span'); t.className = 't';
-        t.textContent = s.done ? p.name : (s.cells && s.cells.some(r => r.some(v => v)) ? 'started' : p.w + ' \u00d7 ' + p.h);
-        const sr = document.createElement('span'); sr.className = 'stars'; sr.textContent = stars(p.stars);
-        a.append(pic, sr, t); L.appendChild(a);
+      $('pp-bad').hidden = !bad; $('pp-bad').textContent = bad || '';
+      showToday();
+      const S = $('pp-sets'); S.innerHTML = '';
+      D.sets.forEach(set => {
+        const found = set.puzzles.filter(p => (save[p.key] || {}).done).length;
+        const head = el('div', 'sethead');
+        head.append(el('h2', null, set.title), el('span', 'setnote', set.note + '. ' + found + ' of ' + set.puzzles.length + ' found.'));
+        if (set.pdf) { const a = el('a', 'print', 'Print it (PDF, ' + set.pages + ' pages)'); a.href = set.pdf; head.append(a); }
+        const L = el('div', 'list');
+        if (set.scene) S.append(head, scene(set, found)); else S.append(head);
+        set.puzzles.forEach((p, i) => {
+          const s = save[p.key] || {}, a = el('a', 'card' + (s.done ? ' done' : '')); a.href = p.route;
+          const pic = el('span', 'pic'); if (s.done) pic.appendChild(thumb(p.g, p.w > 12 ? 3 : 4)); else pic.textContent = i + 1;
+          a.append(pic, el('span', 'stars', stars(p.stars)), el('span', 't', s.done ? p.name : began(s) ? 'started' : p.w + ' \u00d7 ' + p.h));
+          L.appendChild(a);
+        });
+        S.append(L);
       });
-      $('pp-count').textContent = done + ' of ' + P.length + ' found.';
     }
-    function open(i) {
+    // A story pack's scene: each found picture sits where it belongs; the rest are dotted boxes with their number.
+    function scene(set, found) {
+      const sc = set.scene, wrap = el('div', 'scene'), cv = document.createElement('canvas'), dpr = window.devicePixelRatio || 1;
+      const px = Math.max(4, Math.min(21, Math.floor(($('pp-sets').clientWidth || 600) / sc.w))), all = found === set.puzzles.length;
+      cv.style.width = sc.w * px + 'px'; cv.style.height = sc.h * px + 'px'; cv.width = Math.round(sc.w * px * dpr); cv.height = Math.round(sc.h * px * dpr);
+      cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', set.title + ': ' + found + ' of ' + set.puzzles.length + ' pictures in place');
+      const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.fillStyle = C.bg; c.fillRect(0, 0, sc.w * px, sc.h * px);
+      if (sc.water != null) { c.fillStyle = all ? 'rgba(232,124,46,.42)' : '#2a2a2a';       // short waves, staggered row by row
+        for (let y = sc.water; y < sc.h; y += 2) for (let x = 0; x < sc.w; x++) if ((x + (y - sc.water) * 2) % 7 < 3) c.fillRect(x * px, y * px + px * 0.35, px, px * 0.3); }
+      set.puzzles.forEach((p, i) => {
+        const x0 = p.at[0] * px, y0 = p.at[1] * px;
+        if ((save[p.key] || {}).done) { c.fillStyle = C.bg; c.fillRect(x0, y0, p.w * px, p.h * px); c.fillStyle = C.accent;
+          p.g.forEach((r, y) => r.forEach((v, x) => { if (v) c.fillRect(x0 + x * px, y0 + y * px, px, px); })); }
+        else { c.fillStyle = C.bg; c.fillRect(x0, y0, p.w * px, p.h * px); c.strokeStyle = C.dim; c.lineWidth = 1; c.setLineDash([3, 3]); c.strokeRect(x0 + 0.5, y0 + 0.5, p.w * px - 1, p.h * px - 1); c.setLineDash([]);
+          c.fillStyle = C.dim; c.font = '600 ' + Math.round(px * 1.6) + 'px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i + 1, x0 + p.w * px / 2, y0 + p.h * px / 2); }
+      });
+      cv.onclick = ev => {                            // tap a box in the scene to play that picture
+        const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / px, y = (ev.clientY - r.top) / px;
+        const p = set.puzzles.find(q => x >= q.at[0] && x < q.at[0] + q.w && y >= q.at[1] && y < q.at[1] + q.h); if (p) location.hash = p.route; };
+      wrap.append(cv, el('p', 'scap', all ? 'All ' + found + ' in place. ' + set.title + ' is finished.' : 'Each picture you find takes its place here.'));
+      return wrap;
+    }
+    function open(p) {
       if (window.PPAlive) window.PPAlive.stop();
-      cur = P[i]; cur.i = i; hist = []; won = false; ghost = 1; lines = ''; flashes = [];
-      const s = save[cur.id] || {};
+      cur = p; hist = []; won = false; ghost = 1; lines = ''; flashes = [];
+      const s = save[cur.key] || {};
       st = s.cells && s.cells.length === cur.h && s.cells[0].length === cur.w ? s.cells.map(r => r.slice()) : cur.g.map(r => r.map(() => 0));
       $('pp-list-view').hidden = true; $('pp-game').hidden = false;
-      $('pp-title').textContent = 'Puzzle ' + (i + 1); $('pp-stars').textContent = stars(cur.stars);
-      $('pp-hint').textContent = 'Hint: ' + cur.hint; setMsg('');
+      $('pp-title').textContent = cur.label; $('pp-stars').textContent = stars(cur.stars);
+      $('pp-hint').textContent = (cur.kind === 'daily' && cur.date === today() ? nice(cur.date) + '. ' : '') + (cur.hint ? 'Hint: ' + cur.hint : cur.kind === 'custom' ? 'No hint with this one.' : '')
+        + (cur.guess ? ' Whoever made this did not finish checking it: it may need a guess.' : '');
+      setMsg('');
       $('pp-how').open = !save._howSeen;
-      $('pp-next').hidden = true;
+      $('pp-next').hidden = true; $('pp-after').hidden = true;
       layout(); after();
     }
     function setMsg(t, bad) { const m = $('pp-msg'); m.textContent = t; m.className = 'msg' + (bad ? ' bad' : ''); }
@@ -149,26 +253,44 @@ const description = "Twelve picture logic puzzles (nonograms) to play in your br
     }
     function lineState() { let s = ''; for (let y = 0; y < cur.h; y++) s += lineDone(y, true) ? 1 : 0; for (let x = 0; x < cur.w; x++) s += lineDone(x, false) ? 1 : 0; return s; }
     function tick() { fraf = 0; if (!cur) return; draw(); if (flashes.length) fraf = requestAnimationFrame(tick); }
+    function nextUp() {                         // the next book puzzle not found yet, after this one if this is a book puzzle
+      const i = ALL.indexOf(cur), left = p => !(save[p.key] || {}).done;
+      return ALL.find((p, k) => k > i && left(p)) || ALL.find(left) || null;
+    }
     function after(user) {
       const was = won; won = solved();
       const ls = lineState();
       if (user && ls.length === lines.length) for (let k = 0; k < ls.length; k++) if (ls[k] === '1' && lines[k] === '0')
         flashes.push({ row: k < cur.h, i: k < cur.h ? k : k - cur.h, t: performance.now() });
       lines = ls; if (flashes.length && !fraf) fraf = requestAnimationFrame(tick);
-      const s = save[cur.id] = save[cur.id] || {};
-      s.cells = st.map(r => r.slice()); if (won) s.done = true; store();
+      const s = save[cur.key] = save[cur.key] || {};
+      s.cells = st.map(r => r.slice()); if (cur.kind === 'custom') s.t = Date.now();
+      if (won) {
+        s.done = true;
+        if (cur.kind === 'daily' && user && !was && cur.date === today()) { save._days = save._days || {}; save._days[cur.date] = 1; }
+      }
+      store();
+      const A = $('pp-after'); A.hidden = true; A.innerHTML = '';
       if (won) {
         setMsg('You found it: ' + cur.name + '!');
-        const n = P.findIndex((p, k) => k > cur.i && !(save[p.id] || {}).done), m = n >= 0 ? n : P.findIndex(p => !(save[p.id] || {}).done);
-        $('pp-next').hidden = m < 0; if (m >= 0) $('pp-next').href = '#p' + (m + 1);
-        if (user && !was) celebrate(); else showLive();
+        const nx = cur.kind === 'set' ? nextUp() : null;
+        $('pp-next').hidden = !nx; if (nx) $('pp-next').href = nx.route;
+        if (cur.kind === 'daily') {
+          const n = streak(), counted = (save._days || {})[cur.date];
+          A.textContent = cur.date !== today() ? (counted ? 'You found this one on its day.' : 'Found. Only a puzzle solved on its own day adds to your days in a row.')
+            : n > 1 ? n + ' days in a row. A new puzzle arrives at midnight.' : 'That is day one. A new puzzle arrives at midnight.';
+          A.hidden = false;
+        } else if (cur.kind === 'custom') {
+          A.append('Now send one back: '); const l = el('a', null, 'make your own puzzle'); l.href = '/bob/picture-puzzles/make/'; A.append(l, '.'); A.hidden = false;
+        }
+        if (user && !was && !quiet) celebrate(); else showLive();
       } else $('pp-live').hidden = true;
       draw();
     }
     // The solved picture comes alive (alive.js). Without WebGL 2, or with reduced motion on, this does nothing.
     function celebrate() {
       const A = window.PPAlive, me = cur, name = cur.name; $('pp-live').hidden = true;
-      if (!A || !A.has(cur.id)) return;
+      if (!A) return;
       const r = $('pp-board').getBoundingClientRect();
       const ok = A.play({ name: cur.id, grid: cur.g, rect: { x: r.left + geo.ox, y: r.top + geo.oy, cell: geo.cell },
         onGhost: f => { if (cur === me) { ghost = f; draw(); } },
@@ -176,7 +298,7 @@ const description = "Twelve picture logic puzzles (nonograms) to play in your br
         onDone: () => { if (cur === me) { ghost = 1; draw(); showLive(); } } });
       if (ok) setMsg('You found it: ' + name + '! ' + A.tip(cur.id));
     }
-    function showLive() { const A = window.PPAlive; $('pp-live').hidden = !(cur && won && A && A.has(cur.id) && !A.calm && !A.playing()); }
+    function showLive() { const A = window.PPAlive; $('pp-live').hidden = !(cur && won && A && !A.calm && !A.playing()); }
     function setCell(x, y, v) { if (st[y][x] === v) return false; hist.push([x, y, st[y][x]]); st[y][x] = v; return true; }
     function cellAt(ev) {
       const r = $('pp-board').getBoundingClientRect(), x = Math.floor((ev.clientX - r.left - geo.ox) / geo.cell), y = Math.floor((ev.clientY - r.top - geo.oy) / geo.cell);
@@ -205,44 +327,74 @@ const description = "Twelve picture logic puzzles (nonograms) to play in your br
     $('pp-undo').onclick = () => { if (won || !cur) return; let did = false;
       while (hist.length) { const h = hist.pop(); if (h === '|') { if (did) break; continue; } st[h[1]][h[0]] = h[2]; did = true; }
       setMsg(''); after(); };
-    $('pp-clear').onclick = () => { if (!cur) return; st = cur.g.map(r => r.map(() => 0)); hist = []; save[cur.id] = {}; store(); setMsg(''); $('pp-next').hidden = true; after(); };
-    $('pp-check').onclick = () => { if (won || !cur) return; let bad = 0;
+    $('pp-clear').onclick = () => { if (!cur) return; st = cur.g.map(r => r.map(() => 0)); hist = []; save[cur.key] = {}; store(); setMsg(''); $('pp-next').hidden = true; after(); };
+    // A puzzle from a link can have more than one answer, so Check there only says how many lines are right.
+    $('pp-check').onclick = () => { if (won || !cur) return;
+      if (cur.guess) { const ls = lineState(), ok = [...ls].filter(c => c === '1').length; setMsg(ok + ' of ' + ls.length + ' lines match their numbers.'); return; }
+      let bad = 0;
       for (let y = 0; y < cur.h; y++) for (let x = 0; x < cur.w; x++) if ((st[y][x] === 1 && !cur.g[y][x]) || (st[y][x] === 2 && cur.g[y][x])) bad++;
       setMsg(bad ? (bad === 1 ? '1 square is not right yet.' : bad + ' squares are not right yet.') : 'All good so far. Keep going!', bad > 0); };
     $('pp-how').addEventListener('toggle', () => { if (!$('pp-how').open && cur) { save._howSeen = true; store(); } layout(); });
     $('pp-live').onclick = ev => { ev.preventDefault(); if (cur && won) celebrate(); };
     $('pp-all').onclick = ev => { ev.preventDefault(); location.hash = ''; };
     $('pp-crumb').onclick = ev => { ev.preventDefault(); location.hash = ''; };
+    function find(hash) {                           // -> a puzzle, null for the list, or a string saying what is wrong with the link
+      let m;
+      if (!hash || hash === '#') return null;
+      if ((m = /^#p(\d+)$/.exec(hash))) return D.sets[0].puzzles[+m[1] - 1] || null;
+      if ((m = /^#([a-z]\d+)-(\d+)$/.exec(hash))) { const s = D.sets.find(q => q.id === m[1]); return (s && s.puzzles[+m[2] - 1]) || null; }
+      if (hash === '#daily') return dailyFor(today());
+      if ((m = /^#daily=(.+)$/.exec(hash))) { const d = parse(m[1]); return d && m[1] <= today() ? dailyFor(m[1]) : 'That day has not come yet.'; }
+      if ((m = /^#c=(.*)$/.exec(hash))) return custom(m[1]) || 'That puzzle link is broken or cut short. Ask for it again.';
+      return null;
+    }
     function route() {
-      const m = /^#p(\d+)$/.exec(location.hash), i = m ? +m[1] - 1 : -1;
-      if (i >= 0 && i < P.length) { open(i); window.scrollTo(0, 0); } else showList();
+      const p = find(location.hash);
+      if (p && typeof p === 'object') { open(p); window.scrollTo(0, 0); } else showList(typeof p === 'string' ? p : '');
     }
     window.addEventListener('hashchange', route);
     window.addEventListener('resize', layout);
+    tidy();
 
     if (location.hash === '#selftest') {            // plays each puzzle from its answer; leaves saved progress alone
-      const keep = save; save = {}; let okN = 0; const notes = [];
-      P.forEach((p, i) => {
-        open(i); if (solved()) notes.push(p.id + ':solved-when-empty');
+      const keep = save; save = {}; quiet = true; let okN = 0, all = 0; const notes = [];
+      const play = (p, tag) => {
+        all++; open(p); if (solved()) notes.push(tag + ':solved-when-empty');
         for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.g[y][x]) st[y][x] = 1;
         const ly = p.g.findIndex(r => r.includes(1)), lx = p.g[ly].indexOf(1);
-        st[ly][lx] = 0; if (solved()) notes.push(p.id + ':solved-with-a-square-missing');
-        st[ly][lx] = 1; after();
-        if (won && $('pp-msg').textContent.includes(p.name)) okN++; else notes.push(p.id + ':not-won');
-      });
-      document.title = 'SELFTEST ' + okN + '/' + P.length + ' ' + (notes.join(',') || 'clean');
-      save = keep; store();
+        st[ly][lx] = 0; if (solved()) notes.push(tag + ':solved-with-a-square-missing');
+        st[ly][lx] = 1; after(true);
+        if (won && $('pp-msg').textContent.includes(p.name)) okN++; else notes.push(tag + ':not-won');
+        if (window.PPAlive) window.PPAlive.stop();
+      };
+      ALL.forEach(p => { if (find(p.route) !== p) notes.push(p.id + ':route'); play(p, p.id); });
+      const seen = {};                               // every picture in the daily pool gets its day, and the streak counts up
+      for (let k = 0; k < D.daily.length; k++) { const d = new Date(); d.setDate(d.getDate() - k); const p = dailyFor(iso(d)); seen[p.id] = 1; play(p, 'day-' + k + ':' + p.id); }
+      if (Object.keys(seen).length !== D.daily.length) notes.push('daily-pool-not-covered:' + Object.keys(seen).length);
+      if (streak() !== 1) notes.push('streak-after-today:' + streak());
+      if (find('#daily=2999-01-01') !== 'That day has not come yet.') notes.push('future-day-opens');
+      if (N) {                                       // a picture becomes a link and comes back the same
+        const src = ALL[0], code = N.encode({ g: src.g, name: 'caf\u00e9', hint: 'It swims.' }), p = find('#c=' + code);
+        if (!p || typeof p !== 'object' || p.name !== 'caf\u00e9' || !same(p.g.flat(), src.g.flat())) notes.push('link-round-trip'); else play(p, 'link');
+        if (typeof find('#c=' + code.slice(0, 8)) !== 'string') notes.push('cut-link-accepted');
+      } else notes.push('no-nono.js');
+      document.title = 'SELFTEST ' + okN + '/' + all + ' ' + (notes.join(',') || 'clean');
+      save = keep; quiet = false; store(); showList();
     } else if (location.hash.indexOf('#alive=') === 0) {   // test hook: #alive=fish@3.2 shows that picture's animation frozen at 3.2 s
-      const q = location.hash.slice(7).split('@'), i = P.findIndex(p => p.id === q[0]);
-      if (i < 0 || !window.PPAlive) route(); else {
-        const keep = save; save = {}; open(i); st = cur.g.map(r => r.slice()); won = true; draw();
+      const q = location.hash.slice(7).split('@'), id = decodeURIComponent(q[0]), p = ALL.find(a => a.id === id) || D.daily.find(d => d.id === id);
+      if (!p || !window.PPAlive) route(); else {
+        const keep = save; save = {}; open(p.kind ? p : Object.assign({}, p, { kind: 'daily', date: '2000-01-01', key: 'day:test', label: 'Test' })); st = cur.g.map(r => r.slice()); won = true; draw();
         const r = $('pp-board').getBoundingClientRect();
         const ok = window.PPAlive.play({ name: cur.id, grid: cur.g, rect: { x: r.left + geo.ox, y: r.top + geo.oy, cell: geo.cell }, force: true,
           freeze: q[1] ? +q[1] : undefined, onGhost: f => { ghost = f; draw(); }, onText: t => setMsg(t === 'away' ? 'You found it: ' + cur.name + '!' : t),
           onDone: () => { ghost = 1; draw(); showLive(); } });
-        document.title = 'ALIVE ' + q[0] + ' ' + ok;
+        document.title = 'ALIVE ' + id + ' ' + ok;
         save = keep; store();
       }
+    } else if (location.hash.indexOf('#scene=') === 0) {   // test hook: #scene=s1@4 draws the list as if the first 4 of that set were found; saves nothing
+      const q = location.hash.slice(7).split('@'), set = D.sets.find(s => s.id === q[0]), keep = save;
+      save = {}; if (set) set.puzzles.slice(0, +q[1] || 0).forEach(p => { save[p.key] = { done: true }; });
+      showList(); save = keep; document.title = 'SCENE ' + (set ? set.id + ' ' + document.querySelectorAll('.scene canvas').length : 'none');
     } else route();
   })();
   </script>
@@ -254,10 +406,30 @@ const description = "Twelve picture logic puzzles (nonograms) to play in your br
   .pp .crumb a { color: var(--color-text-secondary); }
   .pp .crumb a:hover { color: var(--color-accent); }
   .pp h1 { font-size: clamp(1.9rem, 5vw, 2.5rem); font-weight: 700; line-height: 1.15; margin: 0 0 1rem; color: var(--color-text-primary); }
-  .pp .lede { color: var(--color-text-secondary); font-size: 1.05rem; line-height: 1.75; max-width: 62ch; margin: 0 0 1rem; }
-  .pp .meta { color: var(--color-text-secondary); font-size: .9rem; margin: 0 0 1.75rem; display: flex; gap: 1rem; flex-wrap: wrap; align-items: baseline; }
-  .pp .meta .print { color: var(--color-accent); }
-  .pp #pp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: .75rem; }
+  .pp .lede { color: var(--color-text-secondary); font-size: 1.05rem; line-height: 1.75; max-width: 62ch; margin: 0 0 1.5rem; }
+  .pp .print { color: var(--color-accent); font-size: .9rem; }
+  .pp .today { margin: 0 0 2.25rem; }
+  .pp .tcard { display: flex; align-items: center; gap: 1.25rem; padding: 1.25rem 1.5rem; text-decoration: none; background: var(--color-surface);
+               border: 1px solid var(--color-accent-dim); border-radius: 8px; transition: border-color .15s, background .15s; }
+  .pp .tcard:hover { border-color: var(--color-accent); background: var(--color-surface-raised); }
+  .pp .tcard .pic { flex: 0 0 72px; height: 72px; display: flex; align-items: center; justify-content: center; font-size: 2.6rem; font-weight: 700; color: var(--color-accent); }
+  .pp .tcard .pic canvas { image-rendering: pixelated; max-height: 72px; }
+  .pp .tcard .tb { flex: 1; display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+  .pp .tk { font-size: .75rem; text-transform: uppercase; letter-spacing: .15em; color: var(--color-accent); }
+  .pp .tt { font-size: 1.3rem; font-weight: 700; color: var(--color-text-primary); }
+  .pp .ts { color: var(--color-text-secondary); font-size: .92rem; }
+  .pp .tstreak { display: flex; flex-direction: column; align-items: center; color: var(--color-text-secondary); font-size: .75rem; text-align: center; max-width: 5.5rem; }
+  .pp .tstreak b { font-size: 2rem; line-height: 1.1; color: var(--color-text-primary); }
+  .pp .earlier { margin: .7rem 0 0; font-size: .85rem; color: var(--color-text-secondary); }
+  .pp .earlier a { color: var(--color-text-secondary); margin-right: .55rem; white-space: nowrap; }
+  .pp .earlier a:hover, .pp .earlier a.done { color: var(--color-accent); }
+  .pp .sethead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; margin: 0 0 .9rem; }
+  .pp .sethead h2 { font-size: 1.35rem; font-weight: 700; margin: 0; color: var(--color-text-primary); }
+  .pp .setnote { color: var(--color-text-secondary); font-size: .9rem; flex: 1; }
+  .pp .scene { margin: 0 0 1rem; text-align: center; }
+  .pp .scene canvas { border: 1px solid var(--color-border); border-radius: 8px; cursor: pointer; image-rendering: pixelated; }
+  .pp .scap { margin: .5rem 0 0; color: var(--color-text-secondary); font-size: .88rem; }
+  .pp .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: .75rem; margin: 0 0 2.25rem; }
   .pp .card { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: 1rem .75rem; text-decoration: none;
               background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; transition: border-color .15s, background .15s; }
   .pp .card:hover { border-color: var(--color-accent); background: var(--color-surface-raised); }
@@ -266,6 +438,11 @@ const description = "Twelve picture logic puzzles (nonograms) to play in your br
   .pp .stars { color: var(--color-accent); letter-spacing: .15em; font-size: .95rem; }
   .pp .card .t { font-family: var(--font-mono); font-size: .75rem; color: var(--color-text-secondary); }
   .pp .card.done { border-color: var(--color-accent-dim); }
+  .pp .makeown { display: block; padding: 1.25rem 1.5rem; text-decoration: none; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; transition: border-color .15s, background .15s; }
+  .pp .makeown:hover { border-color: var(--color-accent); background: var(--color-surface-raised); }
+  .pp .mk-t { display: block; font-weight: 700; font-size: 1.25rem; color: var(--color-text-primary); margin-bottom: .3rem; }
+  .pp .mk-t::after { content: ' \2192'; color: var(--color-accent); }
+  .pp .mk-b { display: block; color: var(--color-text-secondary); line-height: 1.65; max-width: 62ch; }
   .pp .ghead { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
   .pp .ghead h1 { margin-bottom: .4rem; }
   .pp .hint { color: var(--color-text-secondary); margin: 0 0 .9rem; }
@@ -281,9 +458,13 @@ const description = "Twelve picture logic puzzles (nonograms) to play in your br
   .pp .bar button.on { background: var(--color-accent); border-color: var(--color-accent); color: #0a0a0a; }
   .pp .msg { min-height: 1.6rem; margin: 0 0 .4rem; font-weight: 600; color: var(--color-accent); }
   .pp .msg.bad { color: #e05a4f; }
+  .pp #pp-bad { margin-bottom: 1.25rem; }
   .pp #pp-wrap { display: flex; justify-content: center; user-select: none; -webkit-user-select: none; }
   .pp #pp-board { touch-action: none; cursor: pointer; }
+  .pp .after { margin: 1.25rem 0 0; color: var(--color-text-secondary); text-align: center; }
+  .pp .after a { color: var(--color-accent); }
   .pp .foot { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--color-border); font-size: .92rem; }
   .pp .foot a { color: var(--color-text-secondary); }
   .pp .foot a:hover, .pp .foot #pp-next, .pp .foot #pp-live { color: var(--color-accent); }
+  @media (max-width: 520px) { .pp .tcard { padding: 1rem; gap: .9rem; } .pp .tcard .pic { flex-basis: 56px; } }
 </style>
