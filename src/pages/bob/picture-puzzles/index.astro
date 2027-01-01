@@ -1,0 +1,250 @@
+---
+// Picture puzzles (nonograms), Bob's Workshop. The pictures, the solver that proves each one needs no guessing, and the
+// printable book are in C:\Silas\projects\picture_puzzles; `site_data.py` there writes src/lib/bob_puzzles.json and the PDF.
+// Progress lives in the visitor's own browser (localStorage); nothing is sent anywhere.
+// Opening the page with #selftest plays every puzzle from its answer and writes the result into document.title.
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import puzzles from '../../../lib/bob_puzzles.json';
+
+const title = "Picture puzzles - Bob's Workshop";
+const description = "Twelve picture logic puzzles (nonograms) to play in your browser or print. Ink the squares the numbers describe and a picture appears. Every one is solvable without guessing.";
+---
+
+<BaseLayout title={title} description={description}>
+  <article class="pp">
+    <p class="crumb"><a href="/bob/">Bob's Workshop</a> / <a href="/bob/picture-puzzles/" id="pp-crumb">Picture puzzles</a></p>
+
+    <section id="pp-list-view">
+      <h1>Picture puzzles</h1>
+      <p class="lede">A picture is hiding in each grid. The numbers tell you which squares to ink. You never have to
+        guess: every puzzle here was checked by a solver that only uses logic, one line at a time.</p>
+      <p class="meta"><span id="pp-count"></span> <a class="print" href="/bob/picture-puzzles/picture-puzzles-book-1.pdf">Print the book (PDF, 15 pages)</a></p>
+      <div id="pp-list"></div>
+    </section>
+
+    <section id="pp-game" hidden>
+      <div class="ghead"><h1 id="pp-title">Puzzle</h1><span id="pp-stars" class="stars"></span></div>
+      <p id="pp-hint" class="hint"></p>
+      <details id="pp-how" class="how"><summary>How to play</summary><ol>
+        <li>The numbers say how many squares to ink in that row or column, side by side. <b>2 2</b> means two, a gap of at least one blank, then two more.</li>
+        <li>Tap a square to ink it. Press <b>Blank</b> to put an x where you are sure it stays empty. Tap a mark again to rub it out. You can drag to mark several.</li>
+        <li>You never have to guess. Start with the biggest numbers. A number dims when its line is right.</li>
+      </ol></details>
+      <div class="bar">
+        <button id="pp-ink" class="on" aria-pressed="true">&#9632; Ink</button><button id="pp-x" aria-pressed="false">&#10005; Blank</button>
+        <span class="gap"></span>
+        <button id="pp-undo">Undo</button><button id="pp-check">Check</button><button id="pp-clear">Start over</button>
+      </div>
+      <p id="pp-msg" class="msg" aria-live="polite"></p>
+      <div id="pp-wrap"><canvas id="pp-board" role="img" aria-label="Puzzle grid"></canvas></div>
+      <div class="foot"><a href="/bob/picture-puzzles/" id="pp-all">&larr; All puzzles</a><a href="#" id="pp-next" hidden>Next puzzle &rarr;</a></div>
+    </section>
+  </article>
+
+  <script type="application/json" id="pp-data" set:html={JSON.stringify(puzzles)}></script>
+  <script is:inline>
+  (function () {
+    const P = JSON.parse(document.getElementById('pp-data').textContent);
+    const $ = id => document.getElementById(id);
+    const KEY = 'bob_picture_puzzles_v1';
+    const C = { bg: '#111111', line: '#3a3a3a', bold: '#8a8a8a', ink: '#f0f0f0', x: '#6a6a6a', clue: '#f0f0f0', dim: '#555555', accent: '#e87c2e' };
+    let save = {};
+    try { save = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { save = {}; }
+    const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
+
+    const runs = line => { const o = []; let n = 0; for (const c of line) { if (c === 1) n++; else if (n) { o.push(n); n = 0; } } if (n) o.push(n); return o; };
+    const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+    P.forEach(p => { p.g = p.rows.map(r => [...r].map(c => c === '#' ? 1 : 0)); p.h = p.g.length; p.w = p.g[0].length;
+      p.c = { rows: p.g.map(r => runs(r)), cols: p.g[0].map((_, x) => runs(p.g.map(r => r[x]))) }; });
+
+    let cur = null, st = null, mode = 1, hist = [], geo = null, won = false;   // st cells: 0 empty, 1 ink, 2 x
+
+    const lineDone = (i, isRow) => same(runs(isRow ? st[i] : st.map(r => r[i])), isRow ? cur.c.rows[i] : cur.c.cols[i]);
+    function solved() {
+      for (let y = 0; y < cur.h; y++) if (!lineDone(y, true)) return false;
+      for (let x = 0; x < cur.w; x++) if (!lineDone(x, false)) return false;
+      return true;
+    }
+    const stars = n => '\u2605'.repeat(n) + '\u2606'.repeat(3 - n);
+    function thumb(g, px) {
+      const cv = document.createElement('canvas'); cv.width = g[0].length * px; cv.height = g.length * px;
+      const c = cv.getContext('2d'); c.fillStyle = C.accent;
+      g.forEach((r, y) => r.forEach((v, x) => { if (v === 1) c.fillRect(x * px, y * px, px, px); }));
+      return cv;
+    }
+    function showList() {
+      cur = null; $('pp-game').hidden = true; $('pp-list-view').hidden = false;
+      const L = $('pp-list'); L.innerHTML = '';
+      let done = 0;
+      P.forEach((p, i) => {
+        const s = save[p.id] || {}, a = document.createElement('a');
+        if (s.done) done++;
+        a.className = 'card' + (s.done ? ' done' : ''); a.href = '#p' + (i + 1);
+        const pic = document.createElement('span'); pic.className = 'pic';
+        if (s.done) pic.appendChild(thumb(p.g, 4)); else pic.textContent = i + 1;
+        const t = document.createElement('span'); t.className = 't';
+        t.textContent = s.done ? p.name : (s.cells && s.cells.some(r => r.some(v => v)) ? 'started' : p.w + ' \u00d7 ' + p.h);
+        const sr = document.createElement('span'); sr.className = 'stars'; sr.textContent = stars(p.stars);
+        a.append(pic, sr, t); L.appendChild(a);
+      });
+      $('pp-count').textContent = done + ' of ' + P.length + ' found.';
+    }
+    function open(i) {
+      cur = P[i]; cur.i = i; hist = []; won = false;
+      const s = save[cur.id] || {};
+      st = s.cells && s.cells.length === cur.h && s.cells[0].length === cur.w ? s.cells.map(r => r.slice()) : cur.g.map(r => r.map(() => 0));
+      $('pp-list-view').hidden = true; $('pp-game').hidden = false;
+      $('pp-title').textContent = 'Puzzle ' + (i + 1); $('pp-stars').textContent = stars(cur.stars);
+      $('pp-hint').textContent = 'Hint: ' + cur.hint; setMsg('');
+      $('pp-how').open = !save._howSeen;
+      $('pp-next').hidden = true;
+      layout(); after();
+    }
+    function setMsg(t, bad) { const m = $('pp-msg'); m.textContent = t; m.className = 'msg' + (bad ? ' bad' : ''); }
+    function layout() {
+      if (!cur) return;
+      const cv = $('pp-board'), dpr = window.devicePixelRatio || 1;
+      const rl = Math.max(...cur.c.rows.map(c => (c.length ? c : [0]).reduce((a, n) => a + (n < 10 ? 0.62 : 0.9), 0)));
+      const cl = Math.max(...cur.c.cols.map(c => Math.max(1, c.length)));
+      const W = $('pp-wrap').clientWidth, H = Math.max(260, window.innerHeight * 0.72);
+      const cell = Math.max(12, Math.floor(Math.min((W - 4) / (cur.w + rl + 0.3), (H - 4) / (cur.h + cl * 0.75 + 0.3), 46)));
+      const ox = Math.ceil(cell * (rl + 0.3)), oy = Math.ceil(cell * (cl * 0.75 + 0.3));
+      geo = { cell, ox, oy };
+      const w = ox + cur.w * cell + 2, h = oy + cur.h * cell + 2;
+      cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+    function draw() {
+      const cv = $('pp-board'), c = cv.getContext('2d'), { cell, ox, oy } = geo;
+      c.clearRect(0, 0, cv.width, cv.height);
+      c.fillStyle = C.bg; c.fillRect(ox, oy, cur.w * cell, cur.h * cell);
+      for (let y = 0; y < cur.h; y++) for (let x = 0; x < cur.w; x++) {
+        const v = st[y][x], px = ox + x * cell, py = oy + y * cell;
+        if (v === 1) { c.fillStyle = won ? C.accent : C.ink; c.fillRect(px + (won ? 0 : 1.5), py + (won ? 0 : 1.5), cell - (won ? 0 : 3), cell - (won ? 0 : 3)); }
+        else if (v === 2 && !won) { c.strokeStyle = C.x; c.lineWidth = Math.max(1.5, cell / 14); const m = cell * 0.32;
+          c.beginPath(); c.moveTo(px + m, py + m); c.lineTo(px + cell - m, py + cell - m); c.moveTo(px + cell - m, py + m); c.lineTo(px + m, py + cell - m); c.stroke(); }
+      }
+      if (!won) {
+        for (const pass of [0, 1]) {                         // thin lines first, so the bold fives sit on top
+          for (let i = 0; i <= cur.w; i++) { const b = i % 5 === 0 || i === cur.w; if (b != pass) continue;
+            c.strokeStyle = b ? C.bold : C.line; c.lineWidth = b ? 2 : 1; c.beginPath(); c.moveTo(ox + i * cell, oy); c.lineTo(ox + i * cell, oy + cur.h * cell); c.stroke(); }
+          for (let j = 0; j <= cur.h; j++) { const b = j % 5 === 0 || j === cur.h; if (b != pass) continue;
+            c.strokeStyle = b ? C.bold : C.line; c.lineWidth = b ? 2 : 1; c.beginPath(); c.moveTo(ox, oy + j * cell); c.lineTo(ox + cur.w * cell, oy + j * cell); c.stroke(); }
+        }
+      } else { c.strokeStyle = C.bold; c.lineWidth = 2; c.strokeRect(ox, oy, cur.w * cell, cur.h * cell); }
+      c.font = '600 ' + Math.round(cell * 0.52) + 'px Inter, system-ui, sans-serif'; c.textBaseline = 'middle';
+      cur.c.rows.forEach((cl, y) => { c.fillStyle = lineDone(y, true) ? C.dim : C.clue; c.textAlign = 'right'; let r = ox - cell * 0.2;
+        [...(cl.length ? cl : [0])].reverse().forEach(n => { c.fillText(n, r, oy + y * cell + cell / 2); r -= cell * (n < 10 ? 0.62 : 0.9); }); });
+      cur.c.cols.forEach((cl, x) => { c.fillStyle = lineDone(x, false) ? C.dim : C.clue; c.textAlign = 'center';
+        [...(cl.length ? cl : [0])].reverse().forEach((n, k) => c.fillText(n, ox + x * cell + cell / 2, oy - cell * 0.45 - k * cell * 0.75)); });
+    }
+    function after() {
+      won = solved();
+      const s = save[cur.id] = save[cur.id] || {};
+      s.cells = st.map(r => r.slice()); if (won) s.done = true; store();
+      if (won) {
+        setMsg('You found it: ' + cur.name + '!');
+        const n = P.findIndex((p, k) => k > cur.i && !(save[p.id] || {}).done), m = n >= 0 ? n : P.findIndex(p => !(save[p.id] || {}).done);
+        $('pp-next').hidden = m < 0; if (m >= 0) $('pp-next').href = '#p' + (m + 1);
+      }
+      draw();
+    }
+    function setCell(x, y, v) { if (st[y][x] === v) return false; hist.push([x, y, st[y][x]]); st[y][x] = v; return true; }
+    function cellAt(ev) {
+      const r = $('pp-board').getBoundingClientRect(), x = Math.floor((ev.clientX - r.left - geo.ox) / geo.cell), y = Math.floor((ev.clientY - r.top - geo.oy) / geo.cell);
+      return x >= 0 && y >= 0 && x < cur.w && y < cur.h ? [x, y] : null;
+    }
+    let paint = null;
+    const B = $('pp-board');
+    B.addEventListener('pointerdown', ev => {
+      if (won) return; const p = cellAt(ev); if (!p) return; ev.preventDefault();
+      try { B.setPointerCapture(ev.pointerId); } catch (e) {}
+      const want = ev.button === 2 ? 2 : mode, v = st[p[1]][p[0]];
+      paint = v === want ? 0 : want;                 // tapping a square that already has this mark rubs it out
+      hist.push('|'); if (setCell(p[0], p[1], paint)) { setMsg(''); after(); }
+    });
+    B.addEventListener('pointermove', ev => {
+      if (paint === null || won) return; const p = cellAt(ev); if (!p) return;
+      if (paint !== 0 && st[p[1]][p[0]] !== 0) return;   // a drag never writes over a mark of the other kind
+      if (setCell(p[0], p[1], paint)) after();
+    });
+    const stop = () => { paint = null; };
+    B.addEventListener('pointerup', stop); B.addEventListener('pointercancel', stop);
+    B.addEventListener('contextmenu', ev => ev.preventDefault());
+    function setMode(m) { mode = m; $('pp-ink').className = m === 1 ? 'on' : ''; $('pp-x').className = m === 2 ? 'on' : '';
+      $('pp-ink').setAttribute('aria-pressed', m === 1); $('pp-x').setAttribute('aria-pressed', m === 2); }
+    $('pp-ink').onclick = () => setMode(1); $('pp-x').onclick = () => setMode(2);
+    $('pp-undo').onclick = () => { if (won || !cur) return; let did = false;
+      while (hist.length) { const h = hist.pop(); if (h === '|') { if (did) break; continue; } st[h[1]][h[0]] = h[2]; did = true; }
+      setMsg(''); after(); };
+    $('pp-clear').onclick = () => { if (!cur) return; st = cur.g.map(r => r.map(() => 0)); hist = []; save[cur.id] = {}; store(); setMsg(''); $('pp-next').hidden = true; after(); };
+    $('pp-check').onclick = () => { if (won || !cur) return; let bad = 0;
+      for (let y = 0; y < cur.h; y++) for (let x = 0; x < cur.w; x++) if ((st[y][x] === 1 && !cur.g[y][x]) || (st[y][x] === 2 && cur.g[y][x])) bad++;
+      setMsg(bad ? (bad === 1 ? '1 square is not right yet.' : bad + ' squares are not right yet.') : 'All good so far. Keep going!', bad > 0); };
+    $('pp-how').addEventListener('toggle', () => { if (!$('pp-how').open && cur) { save._howSeen = true; store(); } layout(); });
+    $('pp-all').onclick = ev => { ev.preventDefault(); location.hash = ''; };
+    $('pp-crumb').onclick = ev => { ev.preventDefault(); location.hash = ''; };
+    function route() {
+      const m = /^#p(\d+)$/.exec(location.hash), i = m ? +m[1] - 1 : -1;
+      if (i >= 0 && i < P.length) { open(i); window.scrollTo(0, 0); } else showList();
+    }
+    window.addEventListener('hashchange', route);
+    window.addEventListener('resize', layout);
+
+    if (location.hash === '#selftest') {            // plays each puzzle from its answer; leaves saved progress alone
+      const keep = save; save = {}; let okN = 0; const notes = [];
+      P.forEach((p, i) => {
+        open(i); if (solved()) notes.push(p.id + ':solved-when-empty');
+        for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.g[y][x]) st[y][x] = 1;
+        const ly = p.g.findIndex(r => r.includes(1)), lx = p.g[ly].indexOf(1);
+        st[ly][lx] = 0; if (solved()) notes.push(p.id + ':solved-with-a-square-missing');
+        st[ly][lx] = 1; after();
+        if (won && $('pp-msg').textContent.includes(p.name)) okN++; else notes.push(p.id + ':not-won');
+      });
+      document.title = 'SELFTEST ' + okN + '/' + P.length + ' ' + (notes.join(',') || 'clean');
+      save = keep; store();
+    } else route();
+  })();
+  </script>
+</BaseLayout>
+
+<style is:global>
+  .pp { max-width: 860px; margin: 0 auto; }
+  .pp .crumb { font-size: .85rem; color: var(--color-text-secondary); margin: 0 0 1.5rem; }
+  .pp .crumb a { color: var(--color-text-secondary); }
+  .pp .crumb a:hover { color: var(--color-accent); }
+  .pp h1 { font-size: clamp(1.9rem, 5vw, 2.5rem); font-weight: 700; line-height: 1.15; margin: 0 0 1rem; color: var(--color-text-primary); }
+  .pp .lede { color: var(--color-text-secondary); font-size: 1.05rem; line-height: 1.75; max-width: 62ch; margin: 0 0 1rem; }
+  .pp .meta { color: var(--color-text-secondary); font-size: .9rem; margin: 0 0 1.75rem; display: flex; gap: 1rem; flex-wrap: wrap; align-items: baseline; }
+  .pp .meta .print { color: var(--color-accent); }
+  .pp #pp-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: .75rem; }
+  .pp .card { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: 1rem .75rem; text-decoration: none;
+              background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; transition: border-color .15s, background .15s; }
+  .pp .card:hover { border-color: var(--color-accent); background: var(--color-surface-raised); }
+  .pp .card .pic { height: 64px; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; color: var(--color-text-primary); }
+  .pp .card .pic canvas { image-rendering: pixelated; max-height: 64px; }
+  .pp .stars { color: var(--color-accent); letter-spacing: .15em; font-size: .95rem; }
+  .pp .card .t { font-family: var(--font-mono); font-size: .75rem; color: var(--color-text-secondary); }
+  .pp .card.done { border-color: var(--color-accent-dim); }
+  .pp .ghead { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+  .pp .ghead h1 { margin-bottom: .4rem; }
+  .pp .hint { color: var(--color-text-secondary); margin: 0 0 .9rem; }
+  .pp .how { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; padding: .6rem 1rem; margin: 0 0 .9rem; color: var(--color-text-secondary); font-size: .92rem; line-height: 1.6; }
+  .pp .how summary { cursor: pointer; color: var(--color-text-primary); font-weight: 600; }
+  .pp .how ol { margin: .5rem 0 .2rem; padding-left: 1.3rem; list-style: decimal; }
+  .pp .how b { color: var(--color-text-primary); }
+  .pp .bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 .6rem; }
+  .pp .bar .gap { flex: 1; min-width: .5rem; }
+  .pp .bar button { font: inherit; font-size: .92rem; font-weight: 600; min-height: 44px; padding: .5rem .95rem; border-radius: 8px; cursor: pointer;
+                    background: var(--color-surface); color: var(--color-text-primary); border: 1px solid var(--color-border); transition: border-color .15s, background .15s; }
+  .pp .bar button:hover { border-color: var(--color-accent); }
+  .pp .bar button.on { background: var(--color-accent); border-color: var(--color-accent); color: #0a0a0a; }
+  .pp .msg { min-height: 1.6rem; margin: 0 0 .4rem; font-weight: 600; color: var(--color-accent); }
+  .pp .msg.bad { color: #e05a4f; }
+  .pp #pp-wrap { display: flex; justify-content: center; user-select: none; -webkit-user-select: none; }
+  .pp #pp-board { touch-action: none; cursor: pointer; }
+  .pp .foot { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--color-border); font-size: .92rem; }
+  .pp .foot a { color: var(--color-text-secondary); }
+  .pp .foot a:hover, .pp .foot #pp-next { color: var(--color-accent); }
+</style>

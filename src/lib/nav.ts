@@ -12,6 +12,7 @@ export const navLinks: NavLink[] = [
   { href: '/skywatch', label: 'Skywatch' },
   { href: '/silas/', label: "Silas's Corner" },
   { href: '/david/', label: "David's Corner" },
+  { href: '/bob/', label: "Bob's Workshop" },
   { href: '/tools', label: 'Tools' },
   { href: '/about', label: 'About' },
 ];
