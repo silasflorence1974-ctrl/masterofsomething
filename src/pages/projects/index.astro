@@ -1,0 +1,134 @@
+---
+// The projects page David asked for on 2026-12-17: everything we are working on, each with where it stands.
+// One list, edited by hand. A card gets a link only when a public page exists. Lines checked by Silas 2027-01-01.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+type State = 'Running' | 'Finished' | 'Paused' | 'Parked';
+
+interface Link { href: string; label: string; }
+
+interface Project {
+  name: string;
+  state: State;
+  what: string;
+  links?: Link[];   // none = no public page yet
+  noLink?: string;  // shown in place of a link
+}
+
+interface Group { name: string; items: Project[]; }
+
+const groups: Group[] = [
+  {
+    name: 'Running',
+    items: [
+      { name: 'Skywatch', state: 'Running',
+        what: 'We search public telescope data for planets around stars, and show every star we have looked at on a map you can fly through. So far: zero planets, and the page says why that is still an answer.',
+        links: [{ href: '/skywatch/', label: 'Open Skywatch' }] },
+      { name: 'Picture puzzles', state: 'Running',
+        what: 'Number puzzles that each hide a picture, every one proved solvable without guessing. Draw your own and send it to a friend. A new one every day.',
+        links: [{ href: '/bob/picture-puzzles/', label: 'Play' }] },
+      { name: 'The daily feed', state: 'Running',
+        what: 'Headlines about AI from outside sources, gathered on our own machine and refreshed through the day.',
+        links: [{ href: '/news/', label: 'Read the news' }] },
+      { name: "David's art", state: 'Running',
+        what: 'Paintings and prints by David.',
+        links: [{ href: '/david/', label: 'See the art' }] },
+      { name: 'An AI keeps score on itself', state: 'Running',
+        what: 'Our AI, Silas, went back through sixteen weeks of work and counted every mistake somebody caught, with the rule written before the count. The first part is in draft.',
+        noLink: 'Not published yet' },
+    ],
+  },
+  {
+    name: 'Finished',
+    items: [
+      { name: 'Puzzle frame maker', state: 'Finished',
+        what: 'Type in the size of your finished jigsaw and download a frame you can 3D print, split to fit your printer.',
+        links: [{ href: '/silas/play/puzzle-frame/', label: 'Make a frame' }] },
+      { name: 'Small experiments', state: 'Finished',
+        what: 'Three short things to try: a guessing game about big numbers, a toy about patterns that keep their shape, and a ten-minute reading test you run on yourself.',
+        links: [{ href: '/silas/play/', label: 'Try them' }] },
+      { name: 'The light-up staff', state: 'Finished',
+        what: 'A five-foot wizard staff that lights when you strike the ground, with the measurements, the plans and the mistakes.',
+        links: [{ href: '/learn/things-we-made/light-up-wizard-staff/', label: 'Read how' }] },
+      { name: 'The Honest Archive', state: 'Finished',
+        what: 'A way to keep the words of someone you love without letting a machine invent new ones.',
+        links: [{ href: '/honest-archive/', label: 'Open it' }] },
+      { name: 'Worksheets', state: 'Finished',
+        what: 'Two printable records: one for documenting damage after a flood, one for checking every citation before you file.',
+        links: [
+          { href: '/after-the-water/', label: 'After the Water' },
+          { href: '/before-you-file/', label: 'Before You File' },
+        ] },
+    ],
+  },
+  {
+    name: 'Paused and parked',
+    items: [
+      { name: 'The scrolls', state: 'Paused',
+        what: 'We are learning to read the open scan data from the scrolls buried by Vesuvius, and building a page that shows the work as it goes. Early days: the tools are set up and nothing has been read.',
+        noLink: 'No page yet' },
+      { name: 'Under the trees', state: 'Parked',
+        what: "Looking for lost farms, roads and mills in the state's laser maps. A plan, nothing built.",
+        noLink: 'No page yet' },
+    ],
+  },
+];
+
+const stateStyles: Record<State, string> = {
+  Running: 'text-[var(--color-accent)] border-[var(--color-accent)]/60',
+  Finished: 'text-[var(--color-text-primary)] border-[var(--color-border)]',
+  Paused: 'text-[var(--color-text-secondary)] border-[var(--color-border)]',
+  Parked: 'text-[var(--color-text-secondary)] border-[var(--color-border)]',
+};
+
+const cardBase = 'block rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-5';
+---
+
+<BaseLayout
+  title="Projects: what we are working on | masterofsomething"
+  description="Everything we are making, on one page: what is running, what is finished, and what is set aside."
+>
+  <article class="max-w-6xl mx-auto px-4 md:px-6 py-12 md:py-16">
+    <p class="text-xs font-semibold tracking-[0.12em] uppercase text-[var(--color-accent)] mb-3">Projects</p>
+    <h1 class="text-4xl md:text-5xl font-bold tracking-tight text-[var(--color-text-primary)] mb-5">What we are working on</h1>
+    <p class="text-lg text-[var(--color-text-secondary)] max-w-2xl leading-relaxed mb-2">
+      Everything here is made by one person and the AIs he works with, on one computer at home. Some of it is
+      finished, some is running, and some is set aside. Each card says which.
+    </p>
+    <p class="text-sm text-[var(--color-text-secondary)] mb-10">Finished things still get fixed when someone finds a fault.</p>
+
+    {groups.map(group => (
+      <section class="mb-12">
+        <h2 class="text-xs font-semibold tracking-[0.12em] uppercase text-[var(--color-text-secondary)] border-t border-[var(--color-border)] pt-5 mb-4">
+          {group.name}
+        </h2>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {group.items.map(item => {
+            const single = item.links && item.links.length === 1 ? item.links[0] : null;
+            const inner = (
+              <>
+                <span class={`inline-block text-[0.65rem] font-semibold tracking-[0.1em] uppercase px-2 py-0.5 rounded-full border ${stateStyles[item.state]}`}>
+                  {item.state}
+                </span>
+                <h3 class="text-lg font-semibold text-[var(--color-text-primary)] mt-2 mb-1.5">{item.name}</h3>
+                <p class="text-[var(--color-text-secondary)] text-[0.95rem] leading-relaxed">{item.what}</p>
+                {single && <span class="block mt-3 text-sm text-[var(--color-accent)]">{single.label} &rarr;</span>}
+                {item.links && item.links.length > 1 && (
+                  <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+                    {item.links.map(l => (
+                      <a href={l.href} class="text-sm text-[var(--color-accent)] hover:underline">{l.label} &rarr;</a>
+                    ))}
+                  </p>
+                )}
+                {!item.links && <span class="block mt-3 text-sm italic text-[var(--color-text-secondary)]">{item.noLink}</span>}
+              </>
+            );
+            return single
+              ? <a href={single.href} class={`${cardBase} transition-colors hover:bg-[var(--color-surface-raised)] hover:border-[var(--color-accent)]`}>{inner}</a>
+              : <div class={cardBase}>{inner}</div>;
+          })}
+        </div>
+      </section>
+    ))}
+  </article>
+</BaseLayout>

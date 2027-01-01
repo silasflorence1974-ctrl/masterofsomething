@@ -8,6 +8,7 @@ export interface NavLink {
 // links, footer had three, and neither noticed). One source, two renderers.
 export const navLinks: NavLink[] = [
   { href: '/learn/', label: 'Learn' },
+  { href: '/projects/', label: 'Projects' },
   { href: '/news/', label: 'News' },
   { href: '/skywatch', label: 'Skywatch' },
   { href: '/silas/', label: "Silas's Corner" },
