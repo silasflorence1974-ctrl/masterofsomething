@@ -417,7 +417,7 @@ const description = `A new picture logic puzzle (nonogram) every day, ${total} m
     } else if (location.hash === '#fulltest') {     // test hook: the full-screen layout, without asking the browser for the real thing
       const keep = save; save = {}; quiet = true; const notes = [];
       for (const p of [ALL[0], ALL.reduce((a, b) => (b.h > a.h ? b : a))]) {
-        open(p); const c1 = geo.cell; setFull(true);
+        open(p); layout(); const c1 = geo.cell; setFull(true);   // laid out twice: a tall board brings a scroll bar, which narrows the page
         const r = $('pp-board').getBoundingClientRect(), f = $('pp-foot').getBoundingClientRect(), g = $('pp-game').getBoundingClientRect();
         if (!(g.top === 0 && g.left === 0 && Math.abs(g.width - window.innerWidth) < 2 && Math.abs(g.height - window.innerHeight) < 2)) notes.push(p.id + ':not-filling');
         // on one screen with nothing to scroll, unless the window is too short for that (a phone on its side): then it scrolls
