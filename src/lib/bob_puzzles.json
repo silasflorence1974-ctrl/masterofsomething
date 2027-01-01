@@ -404,6 +404,160 @@
    ]
   },
   {
+   "id": "s2",
+   "title": "The garden in the morning",
+   "note": "7 pictures that make one scene",
+   "pdf": null,
+   "pages": 0,
+   "scene": {
+    "w": 40,
+    "h": 22
+   },
+   "puzzles": [
+    {
+     "id": "sunrise",
+     "name": "sunrise",
+     "hint": "It is up before you are.",
+     "stars": 1,
+     "score": 7.9,
+     "rows": [
+      "...#...",
+      ".#.#.#.",
+      "..###..",
+      "#######",
+      "..###..",
+      ".#.#.#.",
+      "...#..."
+     ],
+     "at": [
+      2,
+      1
+     ]
+    },
+    {
+     "id": "swallow",
+     "name": "swallow",
+     "hint": "It eats its breakfast on the wing.",
+     "stars": 3,
+     "score": 16.6,
+     "rows": [
+      "##.....##",
+      ".###.###.",
+      "..#####..",
+      "...###...",
+      "....#...."
+     ],
+     "at": [
+      15,
+      2
+     ]
+    },
+    {
+     "id": "moth",
+     "name": "moth",
+     "hint": "It was a caterpillar not long ago.",
+     "stars": 1,
+     "score": 3.4,
+     "rows": [
+      "##...##",
+      "###.###",
+      ".#####.",
+      "###.###",
+      "##...##"
+     ],
+     "at": [
+      21,
+      8
+     ]
+    },
+    {
+     "id": "oak",
+     "name": "oak",
+     "hint": "It started as an acorn.",
+     "stars": 2,
+     "score": 12.4,
+     "rows": [
+      "...###...",
+      "..#####..",
+      ".#######.",
+      "#########",
+      "#########",
+      ".#######.",
+      "..#####..",
+      "....#....",
+      "....#....",
+      "....#....",
+      "....#....",
+      "..#####.."
+     ],
+     "at": [
+      30,
+      10
+     ]
+    },
+    {
+     "id": "tulip",
+     "name": "tulip",
+     "hint": "It opens when the day warms up.",
+     "stars": 1,
+     "score": 7.2,
+     "rows": [
+      "#.#.#",
+      "#####",
+      "#####",
+      ".###.",
+      "..#..",
+      "..#.#",
+      "#.##.",
+      ".##.."
+     ],
+     "at": [
+      4,
+      14
+     ]
+    },
+    {
+     "id": "snail",
+     "name": "snail",
+     "hint": "It brought its house along.",
+     "stars": 1,
+     "score": 6.5,
+     "rows": [
+      "..###...",
+      ".#...#.#",
+      ".#.#.#.#",
+      ".#...###",
+      "########"
+     ],
+     "at": [
+      11,
+      17
+     ]
+    },
+    {
+     "id": "bunny",
+     "name": "bunny",
+     "hint": "Long ears, and it will not sit still.",
+     "stars": 1,
+     "score": 6.7,
+     "rows": [
+      ".#...#.",
+      ".#...#.",
+      ".#...#.",
+      ".#####.",
+      "#.#.#.#",
+      "#######",
+      ".#####.",
+      ".##.##."
+     ],
+     "at": [
+      21,
+      14
+     ]
+    }
+   ]
+  },
+  {
    "id": "b2",
    "title": "Book 2",
    "note": "15 by 15, bigger pictures",

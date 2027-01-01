@@ -25,6 +25,10 @@ const description = `A new picture logic puzzle (nonogram) every day, ${total} m
       <p id="pp-bad" class="msg bad" hidden></p>
       <div id="pp-today" class="today"></div>
       <div id="pp-sets"></div>
+      <a class="makeown" href="/bob/picture-puzzles/colour/" style="margin-bottom:.75rem">
+        <span class="mk-t">Colour puzzles</span>
+        <span class="mk-b">The same game with more than one ink. Eight pictures, and one new rule to learn.</span>
+      </a>
       <a class="makeown" href="/bob/picture-puzzles/make/">
         <span class="mk-t">Make your own</span>
         <span class="mk-b">Draw a picture, or start from a photo of a drawing. The page tells you when it can be solved without guessing, then gives you a link to send to a friend.</span>
@@ -42,12 +46,12 @@ const description = `A new picture logic puzzle (nonogram) every day, ${total} m
       <div class="bar">
         <button id="pp-ink" class="on" aria-pressed="true">&#9632; Ink</button><button id="pp-x" aria-pressed="false">&#10005; Blank</button>
         <span class="gap"></span>
-        <button id="pp-undo">Undo</button><button id="pp-check">Check</button><button id="pp-clear">Start over</button>
+        <button id="pp-undo">Undo</button><button id="pp-check">Check</button><button id="pp-clear">Start over</button><button id="pp-full" aria-pressed="false">&#x26F6; Full screen</button>
       </div>
       <p id="pp-msg" class="msg" aria-live="polite"></p>
       <div id="pp-wrap"><canvas id="pp-board" role="img" aria-label="Puzzle grid"></canvas></div>
       <p id="pp-after" class="after" hidden></p>
-      <div class="foot"><a href="/bob/picture-puzzles/" id="pp-all">&larr; All puzzles</a><a href="#" id="pp-live" hidden>&#9654; Bring it to life</a><a href="#" id="pp-next" hidden>Next puzzle &rarr;</a></div>
+      <div class="foot" id="pp-foot"><a href="/bob/picture-puzzles/" id="pp-all">&larr; All puzzles</a><a href="#" id="pp-live" hidden>&#9654; Bring it to life</a><a href="#" id="pp-next" hidden>Next puzzle &rarr;</a></div>
     </section>
   </article>
 
@@ -110,7 +114,8 @@ const description = `A new picture logic puzzle (nonogram) every day, ${total} m
     }
 
     let cur = null, st = null, mode = 1, hist = [], geo = null, won = false, ghost = 1, lines = '', flashes = [], fraf = 0;   // st cells: 0 empty, 1 ink, 2 x
-    let quiet = false;                              // the self-test wins 60-odd puzzles in one go: no animation for those
+    let full = false;
+    let quiet = false;                             // the self-test wins 60-odd puzzles in one go: no animation for those
 
     const lineDone = (i, isRow) => same(runs(isRow ? st[i] : st.map(r => r[i])), isRow ? cur.c.rows[i] : cur.c.cols[i]);
     function solved() {
@@ -150,7 +155,7 @@ const description = `A new picture logic puzzle (nonogram) every day, ${total} m
     }
     function showList(bad) {
       if (window.PPAlive) window.PPAlive.stop();
-      cur = null; $('pp-game').hidden = true; $('pp-list-view').hidden = false;
+      setFull(false); cur = null; $('pp-game').hidden = true; $('pp-list-view').hidden = false;
       $('pp-bad').hidden = !bad; $('pp-bad').textContent = bad || '';
       showToday();
       const S = $('pp-sets'); S.innerHTML = '';
@@ -213,8 +218,8 @@ const description = `A new picture logic puzzle (nonogram) every day, ${total} m
       const cv = $('pp-board'), dpr = window.devicePixelRatio || 1;
       const rl = Math.max(...cur.c.rows.map(c => (c.length ? c : [0]).reduce((a, n) => a + (n < 10 ? 0.62 : 0.9), 0)));
       const cl = Math.max(...cur.c.cols.map(c => Math.max(1, c.length)));
-      const W = $('pp-wrap').clientWidth, H = Math.max(260, window.innerHeight * 0.72);
-      const cell = Math.max(12, Math.floor(Math.min((W - 4) / (cur.w + rl + 0.3), (H - 4) / (cur.h + cl * 0.75 + 0.3), 46)));
+      const W = $('pp-wrap').clientWidth, H = full ? Math.max(200, window.innerHeight - $('pp-wrap').getBoundingClientRect().top - $('pp-foot').offsetHeight - 28) : Math.max(260, window.innerHeight * 0.72);
+      const cell = Math.max(12, Math.floor(Math.min((W - 4) / (cur.w + rl + 0.3), (H - 4) / (cur.h + cl * 0.75 + 0.3), full ? 72 : 46)));
       const ox = Math.ceil(cell * (rl + 0.3)), oy = Math.ceil(cell * (cl * 0.75 + 0.3));
       geo = { cell, ox, oy };
       const w = ox + cur.w * cell + 2, h = oy + cur.h * cell + 2;
@@ -354,6 +359,23 @@ const description = `A new picture logic puzzle (nonogram) every day, ${total} m
     }
     window.addEventListener('hashchange', route);
     window.addEventListener('resize', layout);
+    // Full screen: the game fills the window (and the whole screen where the browser allows it). The ending plays over it as before.
+    function setFull(on) {
+      if (on === full) return; full = on;
+      if (window.PPAlive && window.PPAlive.playing()) { window.PPAlive.stop(); ghost = 1; }
+      $('pp-game').classList.toggle('full', on); document.documentElement.classList.toggle('pp-lock', on);
+      const b = $('pp-full'); b.innerHTML = on ? '&#10005; Exit full screen' : '&#x26F6; Full screen'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const de = document.documentElement;
+      try {
+        if (on && de.requestFullscreen && !quiet) { const q = de.requestFullscreen(); if (q && q.catch) q.catch(() => {}); }
+        else if (!on && document.fullscreenElement && document.exitFullscreen) { const q = document.exitFullscreen(); if (q && q.catch) q.catch(() => {}); }
+      } catch (e) {}
+      if (on) $('pp-game').scrollTop = 0;
+      if (cur) { layout(); showLive(); }
+    }
+    $('pp-full').onclick = () => setFull(!full);
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setFull(false); else layout(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && full) setFull(false); });
     tidy();
 
     if (location.hash === '#selftest') {            // plays each puzzle from its answer; leaves saved progress alone
@@ -384,13 +406,26 @@ const description = `A new picture logic puzzle (nonogram) every day, ${total} m
       const q = location.hash.slice(7).split('@'), id = decodeURIComponent(q[0]), p = ALL.find(a => a.id === id) || D.daily.find(d => d.id === id);
       if (!p || !window.PPAlive) route(); else {
         const keep = save; save = {}; open(p.kind ? p : Object.assign({}, p, { kind: 'daily', date: '2000-01-01', key: 'day:test', label: 'Test' })); st = cur.g.map(r => r.slice()); won = true; draw();
-        const r = $('pp-board').getBoundingClientRect();
+        if (q[2] === 'full') setFull(true);            // #alive=fish@3.2@full: the same, in full-screen layout
+        const r =$('pp-board').getBoundingClientRect();
         const ok = window.PPAlive.play({ name: cur.id, grid: cur.g, rect: { x: r.left + geo.ox, y: r.top + geo.oy, cell: geo.cell }, force: true,
           freeze: q[1] ? +q[1] : undefined, onGhost: f => { ghost = f; draw(); }, onText: t => setMsg(t === 'away' ? 'You found it: ' + cur.name + '!' : t),
           onDone: () => { ghost = 1; draw(); showLive(); } });
         document.title = 'ALIVE ' + id + ' ' + ok;
         save = keep; store();
       }
+    } else if (location.hash === '#fulltest') {     // test hook: the full-screen layout, without asking the browser for the real thing
+      const keep = save; save = {}; quiet = true; const notes = [];
+      for (const p of [ALL[0], ALL.reduce((a, b) => (b.h > a.h ? b : a))]) {
+        open(p); const c1 = geo.cell; setFull(true);
+        const r = $('pp-board').getBoundingClientRect(), f = $('pp-foot').getBoundingClientRect(), g = $('pp-game').getBoundingClientRect();
+        if (!(g.top === 0 && g.left === 0 && Math.abs(g.width - window.innerWidth) < 2 && Math.abs(g.height - window.innerHeight) < 2)) notes.push(p.id + ':not-filling');
+        // on one screen with nothing to scroll, unless the window is too short for that (a phone on its side): then it scrolls
+        if (window.innerHeight >= 480 && (r.bottom > f.top + 1 || f.bottom > window.innerHeight + 1)) notes.push(p.id + ':does-not-fit ' + Math.round(r.bottom) + '/' + Math.round(f.bottom) + '/' + window.innerHeight);
+        if (r.left < 0 || r.right > window.innerWidth + 1) notes.push(p.id + ':too-wide');
+        setFull(false); if ($('pp-game').classList.contains('full') || geo.cell !== c1) notes.push(p.id + ':no-exit');
+      }
+      document.title = 'FULLTEST ' + (notes.join(',') || 'clean'); save = keep; quiet = false;
     } else if (location.hash.indexOf('#scene=') === 0) {   // test hook: #scene=s1@4 draws the list as if the first 4 of that set were found; saves nothing
       const q = location.hash.slice(7).split('@'), set = D.sets.find(s => s.id === q[0]), keep = save;
       save = {}; if (set) set.puzzles.slice(0, +q[1] || 0).forEach(p => { save[p.key] = { done: true }; });
@@ -466,5 +501,12 @@ const description = `A new picture logic puzzle (nonogram) every day, ${total} m
   .pp .foot { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--color-border); font-size: .92rem; }
   .pp .foot a { color: var(--color-text-secondary); }
   .pp .foot a:hover, .pp .foot #pp-next, .pp .foot #pp-live { color: var(--color-accent); }
+  .pp #pp-game.full { position: fixed; inset: 0; z-index: 55; overflow: auto; background: var(--color-bg); padding: .9rem clamp(.75rem, 3vw, 2rem) .6rem; }
+  .pp #pp-game.full .how { display: none; }
+  .pp #pp-game.full .ghead h1 { font-size: 1.35rem; margin-bottom: .2rem; }
+  .pp #pp-game.full .hint { margin-bottom: .5rem; font-size: .92rem; }
+  .pp #pp-game.full .foot { margin-top: .6rem; padding-top: .6rem; }
+  .pp #pp-game.full .after { margin-top: .5rem; }
+  html.pp-lock, html.pp-lock body { overflow: hidden; }
   @media (max-width: 520px) { .pp .tcard { padding: 1rem; gap: .9rem; } .pp .tcard .pic { flex-basis: 56px; } }
 </style>

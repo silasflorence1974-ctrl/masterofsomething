@@ -1,0 +1,193 @@
+---
+// Colour picture puzzles (Bob's Workshop, 2027-01-01). The same game with more than one ink: each number is written
+// in the colour of its run. Two runs of the same colour need a gap; runs of different colours may touch.
+// Data: src/lib/bob_colour.json, written by projects/picture_puzzles/site_data.py from colour_pictures.txt, every
+// picture proved solvable by logic by nono_colour.py. The page re-proves each one with public/.../nono_colour.js.
+// Check: #selftest plays every puzzle from its answer and writes the result into document.title.
+import BaseLayout from '../../../../layouts/BaseLayout.astro';
+import data from '../../../../lib/bob_colour.json';
+
+const title = "Colour picture puzzles - Bob's Workshop";
+const description = 'Picture logic puzzles in colour. The numbers tell you which squares to ink and in which colour. No guessing needed: every puzzle was checked by a solver that only uses logic.';
+---
+
+<BaseLayout title={title} description={description}>
+  <article class="pc">
+    <p class="crumb"><a href="/bob/">Bob's Workshop</a> / <a href="/bob/picture-puzzles/">Picture puzzles</a> / <a href="#" id="pc-home">Colour</a></p>
+    <h1 id="pc-title">Colour puzzles</h1>
+
+    <div id="pc-list-view">
+      <p class="lede">The same game with more than one ink. Each number is written in the colour of its squares.
+        You never have to guess.</p>
+      <div id="pc-list" class="list"></div>
+    </div>
+
+    <div id="pc-play-view" hidden>
+      <p id="pc-hint" class="hint"></p>
+      <details class="box" id="pc-how" open>
+        <summary>How colour works</summary>
+        <ol>
+          <li>A number says how many squares in a row to ink, and its colour says which ink.</li>
+          <li>Two numbers of the <b>same</b> colour always have at least one blank square between them.</li>
+          <li>Two numbers of <b>different</b> colours may touch, with no blank between. That is the new part.</li>
+          <li>Pick a colour, then tap or drag. Pick <b>Blank</b> to put an x where you are sure nothing goes. Tap a mark again to rub it out.</li>
+        </ol>
+      </details>
+      <div class="bar"><span id="pc-tools" class="tools"></span><span class="gap"></span>
+        <button id="pc-undo">Undo</button><button id="pc-check">Check</button><button id="pc-reset">Start over</button></div>
+      <p id="pc-msg" class="msg" aria-live="polite"></p>
+      <div id="pc-wrap"><canvas id="pc-board" role="img" aria-label="Puzzle grid"></canvas></div>
+      <p class="after"><a href="#" id="pc-back">&larr; All colour puzzles</a> <a href="#" id="pc-next" hidden>Next puzzle &rarr;</a></p>
+    </div>
+  </article>
+
+  <script is:inline src="/bob/picture-puzzles/nono_colour.js"></script>
+  <script is:inline define:vars={{ DATA: data }}>
+  (function () {
+    const N = window.PPColour, $ = id => document.getElementById(id), KEY = 'bob_colour_puzzles_v1';
+    const UI = { bg: '#111111', line: '#3a3a3a', bold: '#8a8a8a', x: '#6a6a6a', dim: '#4a4a4a', accent: '#e87c2e' };
+    const P = DATA.puzzles.map((p, i) => ({ ...p, n: i + 1, g: p.rows.map(r => [...r].map(Number)), w: p.rows[0].length, h: p.rows.length }));
+    P.forEach(p => { p.clues = N.clues(p.g); });
+    let save = {}; try { save = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+    let keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const stars = n => '\u2605'.repeat(n) + '\u2606'.repeat(3 - n);
+    let cur = null, m = null, tool = 1, hist = [], geo = null, paint = null, quiet = false;
+
+    function thumb(p, px) {
+      const c = document.createElement('canvas'); c.width = p.w * px; c.height = p.h * px; const x = c.getContext('2d');
+      p.g.forEach((r, yy) => r.forEach((v, xx) => { if (v) { x.fillStyle = p.palette[v - 1].hex; x.fillRect(xx * px, yy * px, px, px); } }));
+      return c;
+    }
+    function showList() {
+      cur = null; $('pc-list-view').hidden = false; $('pc-play-view').hidden = true; $('pc-title').textContent = 'Colour puzzles';
+      document.title = 'Colour picture puzzles - Bob\u2019s Workshop';
+      const L = $('pc-list'); L.textContent = '';
+      P.forEach(p => { const done = (save[p.id] || {}).done, a = el('a', 'card' + (done ? ' done' : '')); a.href = '#c' + p.n;
+        if (done) { const t = thumb(p, 5); t.className = 'th'; a.appendChild(t); } else a.appendChild(el('span', 'num', p.n));
+        a.appendChild(el('span', 'st', stars(p.stars)));
+        const sw = el('span', 'sw'); p.palette.forEach(c => { const d = el('i'); d.style.background = c.hex; sw.appendChild(d); }); a.appendChild(sw);
+        a.appendChild(el('span', 'nm', done ? p.name : p.w + ' \u00d7 ' + p.h)); L.appendChild(a); });
+    }
+    function open(p) {
+      cur = p; const s = save[p.id] || {};
+      m = Array.isArray(s.m) && s.m.length === p.h && s.m.every(r => Array.isArray(r) && r.length === p.w) ? s.m.map(r => r.map(v => (v === -1 || (v >= 0 && v <= p.palette.length) ? v : 0))) : p.g.map(r => r.map(() => 0));
+      hist = []; tool = 1;
+      $('pc-list-view').hidden = true; $('pc-play-view').hidden = false; $('pc-title').textContent = 'Colour puzzle ' + p.n;
+      $('pc-hint').textContent = 'Hint: ' + p.hint; $('pc-msg').textContent = ''; $('pc-next').hidden = true;
+      if (Object.keys(save).length) $('pc-how').open = false;
+      const T = $('pc-tools'); T.textContent = '';
+      p.palette.forEach((c, i) => { const b = el('button', 'tool', c.name); b.dataset.tool = i + 1; const d = el('i'); d.style.background = c.hex; b.prepend(d); T.appendChild(b); });
+      const bx = el('button', 'tool', '\u2715 Blank'); bx.dataset.tool = -1; T.appendChild(bx);
+      T.querySelectorAll('button').forEach(b => { b.onclick = () => { tool = +b.dataset.tool; tools(); }; });
+      tools(); layout(); if (s.done) finished(true);
+    }
+    const tools = () => $('pc-tools').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.tool === tool));
+
+    function layout() {
+      if (!cur) return; const cv = $('pc-board'), dpr = window.devicePixelRatio || 1, p = cur;
+      const rl = Math.max(1, ...p.clues.rows.map(r => r.reduce((a, c) => a + (c[0] < 10 ? 0.62 : 0.9), 0))), cl = Math.max(1, ...p.clues.cols.map(r => r.length));
+      const W = $('pc-wrap').clientWidth, H = Math.max(260, window.innerHeight * 0.72);
+      const cell = Math.max(12, Math.floor(Math.min((W - 4) / (p.w + rl + 0.3), (H - 4) / (p.h + cl * 0.75 + 0.3), 46)));
+      const ox = Math.ceil(cell * (rl + 0.3)), oy = Math.ceil(cell * (cl * 0.75 + 0.3));
+      geo = { cell, ox, oy }; const cw = ox + p.w * cell + 2, ch = oy + p.h * cell + 2;
+      cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+      cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); draw();
+    }
+    const same = (a, b) => a.length === b.length && a.every((r, i) => r[0] === b[i][0] && r[1] === b[i][1]);
+    const inkOnly = line => line.map(v => (v > 0 ? v : 0));
+    function draw() {
+      const cv = $('pc-board'), c = cv.getContext('2d'), p = cur, { cell, ox, oy } = geo;
+      c.clearRect(0, 0, cv.width, cv.height); c.fillStyle = UI.bg; c.fillRect(ox, oy, p.w * cell, p.h * cell);
+      for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const v = m[y][x];
+        if (v > 0) { c.fillStyle = p.palette[v - 1].hex; c.fillRect(ox + x * cell + 1.5, oy + y * cell + 1.5, cell - 3, cell - 3); }
+        else if (v < 0) { c.strokeStyle = UI.x; c.lineWidth = 2; const a = cell * 0.3; c.beginPath(); c.moveTo(ox + x * cell + a, oy + y * cell + a); c.lineTo(ox + (x + 1) * cell - a, oy + (y + 1) * cell - a);
+          c.moveTo(ox + (x + 1) * cell - a, oy + y * cell + a); c.lineTo(ox + x * cell + a, oy + (y + 1) * cell - a); c.stroke(); } }
+      for (const pass of [0, 1]) {
+        for (let i = 0; i <= p.w; i++) { const b = i % 5 === 0 || i === p.w; if (b != pass) continue; c.strokeStyle = b ? UI.bold : UI.line; c.lineWidth = b ? 2 : 1; c.beginPath(); c.moveTo(ox + i * cell, oy); c.lineTo(ox + i * cell, oy + p.h * cell); c.stroke(); }
+        for (let j = 0; j <= p.h; j++) { const b = j % 5 === 0 || j === p.h; if (b != pass) continue; c.strokeStyle = b ? UI.bold : UI.line; c.lineWidth = b ? 2 : 1; c.beginPath(); c.moveTo(ox, oy + j * cell); c.lineTo(ox + p.w * cell, oy + j * cell); c.stroke(); }
+      }
+      c.font = '700 ' + Math.round(cell * 0.54) + 'px Inter, system-ui, sans-serif'; c.textBaseline = 'middle';
+      p.clues.rows.forEach((r, y) => { const done = same(N.runs(inkOnly(m[y])), r); c.textAlign = 'right'; let rr = ox - cell * 0.2; c.globalAlpha = done ? 0.35 : 1;
+        if (!r.length) { c.fillStyle = UI.dim; c.fillText('0', rr, oy + y * cell + cell / 2); }
+        [...r].reverse().forEach(k => { c.fillStyle = p.palette[k[1] - 1].hex; c.fillText(k[0], rr, oy + y * cell + cell / 2); rr -= cell * (k[0] < 10 ? 0.62 : 0.9); }); });
+      p.clues.cols.forEach((r, x) => { const done = same(N.runs(inkOnly(m.map(row => row[x]))), r); c.textAlign = 'center'; c.globalAlpha = done ? 0.35 : 1;
+        if (!r.length) { c.fillStyle = UI.dim; c.fillText('0', ox + x * cell + cell / 2, oy - cell * 0.45); }
+        [...r].reverse().forEach((k, i) => { c.fillStyle = p.palette[k[1] - 1].hex; c.fillText(k[0], ox + x * cell + cell / 2, oy - cell * 0.45 - i * cell * 0.75); }); });
+      c.globalAlpha = 1;
+    }
+    const solved = () => cur.g.every((r, y) => r.every((v, x) => (m[y][x] > 0 ? m[y][x] : 0) === v));
+    function finished(already) {
+      $('pc-title').textContent = 'You found the ' + cur.name + '!'; $('pc-msg').textContent = already ? 'Solved. Start over to play it again.' : 'Every square is right.'; $('pc-msg').className = 'msg ok';
+      const nx = P[cur.n] || null; $('pc-next').hidden = !nx; if (nx) $('pc-next').href = '#c' + nx.n;
+      m = cur.g.map(r => r.slice()); draw();
+    }
+    function changed() {
+      save[cur.id] = { m, done: (save[cur.id] || {}).done || false };
+      if (solved()) { save[cur.id].done = true; keep(); finished(false); return; }
+      keep(); $('pc-msg').textContent = ''; $('pc-msg').className = 'msg'; draw();
+    }
+    const B = $('pc-board');
+    const cellAt = ev => { const r = B.getBoundingClientRect(), x = Math.floor((ev.clientX - r.left - geo.ox) / geo.cell), y = Math.floor((ev.clientY - r.top - geo.oy) / geo.cell);
+      return cur && x >= 0 && y >= 0 && x < cur.w && y < cur.h ? [x, y] : null; };
+    B.addEventListener('pointerdown', ev => { const q = cellAt(ev); if (!q || (save[cur.id] || {}).done && solved()) return; ev.preventDefault();
+      try { B.setPointerCapture(ev.pointerId); } catch (e) {}
+      hist.push(m.map(r => r.slice())); if (hist.length > 300) hist.shift();
+      paint = m[q[1]][q[0]] === tool ? 0 : tool; m[q[1]][q[0]] = paint; changed(); });
+    B.addEventListener('pointermove', ev => { if (paint === null) return; const q = cellAt(ev); if (!q || m[q[1]][q[0]] === paint) return; m[q[1]][q[0]] = paint; changed(); });
+    const up = () => { paint = null; }; B.addEventListener('pointerup', up); B.addEventListener('pointercancel', up); B.addEventListener('contextmenu', ev => ev.preventDefault());
+    $('pc-undo').onclick = () => { const h = hist.pop(); if (!h) return; m = h; save[cur.id] = { m, done: false }; keep(); $('pc-title').textContent = 'Colour puzzle ' + cur.n; $('pc-msg').textContent = ''; draw(); };
+    $('pc-reset').onclick = () => { hist.push(m.map(r => r.slice())); m = cur.g.map(r => r.map(() => 0)); save[cur.id] = { m, done: false }; keep(); $('pc-title').textContent = 'Colour puzzle ' + cur.n; $('pc-msg').textContent = ''; $('pc-next').hidden = true; draw(); };
+    $('pc-check').onclick = () => { let wrong = 0, left = 0;
+      cur.g.forEach((r, y) => r.forEach((v, x) => { const k = m[y][x]; if (k > 0 && k !== v) wrong++; else if (k < 0 && v) wrong++; else if (v && k !== v) left++; }));
+      $('pc-msg').className = 'msg' + (wrong ? ' bad' : ' ok');
+      $('pc-msg').textContent = wrong ? (wrong === 1 ? '1 mark is wrong.' : wrong + ' marks are wrong.') + ' Undo takes you back a step.' : left ? 'All good so far. ' + left + (left === 1 ? ' square' : ' squares') + ' still to ink.' : 'Every square is right.'; };
+    $('pc-back').onclick = $('pc-home').onclick = ev => { ev.preventDefault(); location.hash = ''; };
+
+    function route() { const k = /^#c(\d+)$/.exec(location.hash), p = k && P[+k[1] - 1]; if (p) open(p); else showList(); window.scrollTo(0, 0); }
+    window.addEventListener('hashchange', route); window.addEventListener('resize', layout);
+
+    if (location.hash === '#selftest') {           // leaves the visitor's own progress alone
+      const mine = save, notes = [], real = keep; let n = 0; save = {}; keep = () => {};     // the test must not write to saved progress
+      for (const p of P) {
+        const gr = N.grade(p.g); if (!gr.ok) { notes.push(p.id + ':not-solvable'); continue; }
+        open(p); if (solved()) { notes.push(p.id + ':solved-when-empty'); continue; }
+        m = p.g.map(r => r.map(v => (v ? v : -1))); m[0][0] = m[0][0] > 0 ? -1 : 1;          // one wrong mark
+        $('pc-check').onclick(); if (!/wrong/.test($('pc-msg').textContent) || solved()) { notes.push(p.id + ':wrong-mark-not-seen'); continue; }
+        m = p.g.map(r => r.map(v => (v ? v : -1))); changed();
+        if (!save[p.id].done || !/You found the/.test($('pc-title').textContent)) { notes.push(p.id + ':not-finished'); continue; }
+        if (p.palette.length > 1) { const sw = p.g.map(r => r.map(v => (v === 1 ? 2 : v === 2 ? 1 : v))); m = sw; if (solved()) { notes.push(p.id + ':colours-swapped-accepted'); continue; } }
+        n++;
+      }
+      save = mine; keep = real; showList();
+      document.title = 'COLOURTEST ' + n + '/' + P.length + ' ' + (notes.join(',') || 'clean');
+    } else route();
+  })();
+  </script>
+</BaseLayout>
+
+<style is:global>
+  .pc { max-width: 860px; margin: 0 auto; }
+  .pc .crumb { font-size: .85rem; color: var(--color-text-secondary); margin: 0 0 1.5rem; }
+  .pc .crumb a { color: var(--color-text-secondary); } .pc .crumb a:hover { color: var(--color-accent); }
+  .pc h1 { font-size: clamp(1.9rem, 5vw, 2.5rem); font-weight: 700; line-height: 1.15; margin: 0 0 1rem; color: var(--color-text-primary); }
+  .pc .lede { color: var(--color-text-secondary); font-size: 1.05rem; line-height: 1.75; max-width: 62ch; margin: 0 0 1.5rem; }
+  .pc .hint { color: var(--color-text-secondary); margin: -.4rem 0 1rem; }
+  .pc .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: .75rem; }
+  .pc .card { display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 1.2rem .5rem 1rem; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; text-decoration: none; color: var(--color-text-primary); transition: border-color .15s; }
+  .pc .card:hover, .pc .card.done { border-color: var(--color-accent); }
+  .pc .card .num { font-size: 2rem; font-weight: 700; line-height: 1.1; } .pc .card .th { image-rendering: pixelated; height: 50px; width: auto; }
+  .pc .card .st { color: var(--color-accent); letter-spacing: .1em; font-size: .85rem; }
+  .pc .card .sw { display: flex; gap: 4px; } .pc .card .sw i { width: 12px; height: 12px; border-radius: 3px; display: block; }
+  .pc .card .nm { font-family: var(--font-mono); font-size: .75rem; color: var(--color-text-secondary); }
+  .pc .box { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 8px; padding: .8rem 1.1rem; margin: 0 0 1rem; color: var(--color-text-secondary); line-height: 1.6; font-size: .95rem; }
+  .pc .box summary { cursor: pointer; color: var(--color-text-primary); font-weight: 600; } .pc .box ol { margin: .5rem 0 0; padding-left: 1.3rem; } .pc .box b { color: var(--color-text-primary); }
+  .pc .bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 0 0 .6rem; } .pc .bar .gap { flex: 1; } .pc .tools { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .pc button { font: inherit; font-size: .92rem; font-weight: 600; min-height: 44px; padding: .5rem .9rem; border-radius: 8px; cursor: pointer; background: var(--color-surface); color: var(--color-text-primary); border: 1px solid var(--color-border); }
+  .pc button:hover { border-color: var(--color-accent); }
+  .pc .tool { display: inline-flex; align-items: center; gap: .45rem; text-transform: capitalize; } .pc .tool i { width: 18px; height: 18px; border-radius: 4px; display: block; }
+  .pc .tool.on { border-color: var(--color-text-primary); box-shadow: 0 0 0 2px var(--color-text-primary); }
+  .pc .msg { min-height: 1.6rem; margin: 0 0 .4rem; font-weight: 600; color: var(--color-text-secondary); } .pc .msg.ok { color: var(--color-accent); } .pc .msg.bad { color: #e05a4f; }
+  .pc #pc-wrap { display: flex; justify-content: center; user-select: none; -webkit-user-select: none; } .pc #pc-board { touch-action: none; cursor: pointer; }
+  .pc .after { display: flex; justify-content: space-between; margin: 1.2rem 0 0; } .pc .after a { color: var(--color-accent); }
+</style>
