@@ -22,3 +22,6 @@ Thumbs.db
 
 _drafts/
 
+# published from the `feed` branch at deploy time; written locally by our machine
+public/news-feed.json
+

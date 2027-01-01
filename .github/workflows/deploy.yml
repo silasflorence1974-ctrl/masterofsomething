@@ -20,6 +20,23 @@ jobs:
           cache: 'npm'
 
       - run: npm ci
+
+      # The curated news feed is not kept on main. Our machine publishes it to the `feed` branch and then starts
+      # this workflow. If that branch cannot be read, keep the feed the live site already has.
+      - name: Fetch the curated news feed
+        run: |
+          if git fetch --depth=1 origin feed \
+             && git show FETCH_HEAD:news-feed.json > news-feed.tmp \
+             && python3 -c "import json; d=json.load(open('news-feed.tmp', encoding='utf-8')); assert isinstance(d['items'], list) and d['generated']"; then
+            mv news-feed.tmp public/news-feed.json
+            echo "feed: from the feed branch"
+          else
+            rm -f news-feed.tmp
+            curl -fsS --max-time 30 https://masterofsomething.com/news-feed.json -o public/news-feed.json
+            echo "feed: kept the live site's copy"
+          fi
+          python3 -c "import json; d=json.load(open('public/news-feed.json', encoding='utf-8')); print('feed generated', d['generated'], 'items', len(d['items']))"
+
       - run: npm run build
 
       - name: Deploy to Cloudflare Pages

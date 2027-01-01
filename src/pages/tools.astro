@@ -71,15 +71,8 @@ const sections: Section[] = [
       {
         name: 'Qdrant',
         href: 'https://qdrant.tech',
-        what: 'High-performance vector database. Runs in Docker, no auth needed for local use.',
+        what: 'High-performance vector database. Runs as one native binary or in Docker, no auth needed for local use.',
         why: 'The vector store under our memory stack. Faster than the alternatives and zero-config for a single-user setup.',
-        tag: 'Open Source',
-      },
-      {
-        name: 'FalkorDB',
-        href: 'https://www.falkordb.com',
-        what: 'Graph database with Cypher query support. Drop-in for Neo4j-style use cases.',
-        why: 'Backs our Graphiti causal graph — entity relationships across time without a JVM.',
         tag: 'Open Source',
       },
     ],
@@ -88,13 +81,6 @@ const sections: Section[] = [
     name: 'Agents & Automation',
     blurb: 'Tools that turn your AI into an actor, not just a responder.',
     items: [
-      {
-        name: 'n8n',
-        href: 'https://n8n.io',
-        what: 'Self-hosted workflow automation — visual editor, hundreds of integrations.',
-        why: 'The glue between your AI, your inbox, your calendar, and your home. Schedules, triggers, webhooks.',
-        tag: 'Freemium',
-      },
       {
         name: 'Claude Code',
         href: 'https://claude.com/product/claude-code',
@@ -140,7 +126,7 @@ const sections: Section[] = [
         name: 'Docker',
         href: 'https://docker.com',
         what: 'Container runtime — package and run apps in isolated environments.',
-        why: 'Qdrant, FalkorDB, n8n, Open WebUI — all of these run as Docker containers on the same machine. Cleaner than installing each one natively.',
+        why: 'The tool gateway our AI talks through and a few helper services run as containers on the same machine. Cleaner than installing each one natively.',
         tag: 'Free',
       },
       {

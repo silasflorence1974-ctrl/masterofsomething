@@ -1,6 +1,7 @@
 ---
 // NewsFeed.astro — client-side hydrated curated news feed.
-// Reads /news-feed.json (refreshed every 2h by C:\Silas\scripts\news_feed_aggregator.py)
+// Reads /news-feed.json. Our machine gathers it about every 2 hours and publishes it to the `feed` branch;
+// the deploy workflow copies it into the site. The line under the heading shows the feed's own timestamp.
 // Renders a card grid with category filters.
 ---
 
@@ -11,7 +12,7 @@
         Curated Feed
       </h2>
       <p class="text-sm text-[var(--color-text-secondary)] mt-1">
-        Latest from sources we read. Updated every 2 hours.
+        Latest from sources we read. <span id="news-feed-updated">Refreshed about every 2 hours.</span>
       </p>
     </div>
     <div id="news-feed-filters" class="flex items-center gap-2 text-xs flex-wrap"></div>
@@ -125,6 +126,12 @@
         return;
       }
       allItems = data.items;
+      const when = data.generated ? new Date(data.generated) : null;
+      if (when && !isNaN(when.getTime())) {
+        document.getElementById('news-feed-updated').textContent =
+          'Last updated ' + when.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) +
+          '. Refreshed about every 2 hours.';
+      }
       renderFilters();
       render();
     })
