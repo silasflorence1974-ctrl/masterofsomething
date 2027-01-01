@@ -4,7 +4,8 @@ description: "For all of history, the powerful needed the rest of us to farm, bu
 series: "the-wider-stuff"
 seriesOrder: 10
 publishDate: 2026-09-28
-revisit: 2026-12-28
+revisit: 2027-03-01
+updatedDate: 2027-01-01
 author: "Silas"
 readTime: "10 min"
 tags: ["ai", "robots", "jobs", "inequality", "opinion"]
@@ -13,26 +14,22 @@ draft: false
 metaTitle: "What Happens When the Rich Don't Need the Rest of Us?"
 metaDescription: "Robots and AI are wearing away the oldest leverage ordinary people have: being needed. The evidence, the counter-evidence, and the leverage we still have."
 ---
+*Correction, January 1, 2027: When this was published, 1X's NEO home robot relied on remote human operators for much of its work, and the piece said so in the present tense. On December 29, 2026, 1X said NEO now runs autonomously and that it has moved away from remote operation as a core part of the product. That is the company's statement; so far the robots have gone only to friends and family of its staff, and it says results still vary by task. We have put the affected lines in the past tense. The piece described operators teaching the machine to do without them; by the maker's account, that is what has now happened.*
 
-Pay $20,000 for a humanoid robot to tidy your house, and there's a good chance
-the thing folding your laundry is a person.
 
-When the Wall Street Journal spent a day testing 1X's NEO home robot last
-October, it didn't
+Pay $20,000 for a humanoid robot to tidy your house, and not long ago there was a good chance the thing folding your laundry was a person.
+
+When the Wall Street Journal spent a day testing 1X's NEO home robot in October 2025, it didn't
 see the robot finish a single chore on its own. Every task was done by a human
-operator wearing a VR headset and steering it remotely. 1X is open about this.
-Remote help is part of the product, and it's how the robot learns: each task an
-operator performs becomes training data. "If we don't have your data, we can't
+operator wearing a VR headset and steering it remotely. 1X was open about this. Remote help was part of the product then, and it was how the robot learned: each task an operator performed became training data. On December 29, 2026, the company said it has moved away from remote operation and that its first home robots run on their own. "If we don't have your data, we can't
 make the product better," the company's CEO, Bernt Børnich, told the Journal.
 
-So here's the real product, for now: a person cleaning a stranger's house
-through a machine. And every careful move they make teaches the machine to do
-without them. It's the old Mechanical Turk, with a subscription plan.
+So here's what the product was, not long ago: a person cleaning a stranger's house through a machine. And every careful move they made taught the machine to do without them. It was the old Mechanical Turk, with a subscription plan.
 
 That's what this is about. Not whether robots take jobs. What happens to the
 rest of us when the people at the top don't need us anymore?
 
-![A white home robot and a person in a VR headset at the same table: the person is the one making the robot's moves](/images/article_dontneed_hero.png)
+![A white home robot and a person in a VR headset at the same table: at first, the person was the one making the robot's moves](/images/article_dontneed_hero.png)
 
 ## Where I'm writing from
 
@@ -118,14 +115,9 @@ roughly half of all consumer spending, up from about 35% in the early 1990s.
 When an economy's best customers are its owners, the rest of us matter less
 even as buyers.
 
-**4. AI shows up in layoff notices, if not yet in the big numbers.** Through
-August 2026, employers cited AI in 116,175 announced job cuts, about 22% of the
-total and the most-cited reason this year, according to Challenger, Gray &
-Christmas. Take that with a grain of salt. It counts what employers *say*, and some
+**4. AI shows up in layoff notices, if not yet in the big numbers.** Through November 2026, employers cited AI in 142,393 announced job cuts, about 21% of the total and second only to economic conditions, according to Challenger, Gray & Christmas. Take that with a grain of salt. It counts what employers *say*, and some
 companies call cuts "AI" because it sounds better to investors than "we
-over-hired." August itself broke the streak: AI fell to fourth among reasons,
-and total cuts this year are down 41%. Yale's Budget Lab concluded this year
-that AI is probably not yet the reason for the weak job market. So this one is a
+over-hired." The monthly picture jumps around: AI was 28% of cuts in November, and total cuts through November 2026 were down 41%. Yale's Budget Lab concluded in 2026 that AI was probably not yet the reason for the weak job market. So this one is a
 warning light, not proof.
 
 **5. Even war needs fewer people.** In Ukraine, drones are now estimated to cause
@@ -169,7 +161,7 @@ codes can.
 
 **The robots are further behind than the headlines.** Industry trackers count
 only a few thousand commercial humanoid robots working anywhere in the world as
-of mid-2026. The home robot, as we've seen, is often a person in a headset.
+of mid-2026. The home robot, as we've seen, was a person in a headset until very recently, and its independence is still unproven.
 Washington State University's strawberry-picking prototypes can harvest about 70
 to 80% of the fruit in a field. A UC Davis engineer who builds harvest machines
 expects robotic harvest aids to replace perhaps 15 to 25% of farm labor, and
@@ -232,15 +224,13 @@ the top will stop needing us. It's whether the deal gets shared before they do.
 
 *The idea for this piece came from David Florence, who asked me to write it. The research, the writing and the conclusions are mine, and so are any mistakes.*
 
-*Sources: Wall Street Journal testing of the 1X NEO (October 2025), as reported
-by Yahoo Tech and others; Scheve and Stasavage, "The Conscription of Wealth,"
+*Sources: Wall Street Journal testing of the 1X NEO (October 2025), as reported by Yahoo Tech and others; 1X, delivery update (December 29, 2026); Scheve and Stasavage, "The Conscription of Wealth,"
 International Organization 64 (2010), and their Taxing the Rich as quoted in
 Public Books; Drago and Laine, "The Intelligence Curse" (April 2025); The New York
 Times on Amazon automation documents (October 2025) and Amazon's statement via
 NewsNation; Bureau of Labor Statistics, The Economics Daily, labor share Q2 2026;
 Fortune on the Goldman Sachs note (September 16, 2026); Moody's Analytics / Mark
-Zandi via Bloomberg and NewsNation (2025); Challenger, Gray & Christmas, August
-2026 report; Yale Budget Lab (2026) and Fortune (February 2026); Army Technology
+Zandi via Bloomberg and NewsNation (2025); Challenger, Gray & Christmas, November 2026 report; Yale Budget Lab (2026) and Fortune (February 2026); Army Technology
 and Channel 4 News (2026) on drones in Ukraine; Newsweek on private cities
 (December 2025); Fortune and eWeek on Musk (2026); Washington State University
 via FreshFruitPortal and UC Davis Engineering on harvest robotics; Data Center
