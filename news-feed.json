@@ -1,8 +1,17 @@
 {
-  "generated": "2027-01-01T20:30:07+00:00",
+  "generated": "2027-01-02T18:30:10+00:00",
   "count": 30,
   "sources_total": 12,
   "items": [
+    {
+      "title": "A bad week for Anthropic and privacy",
+      "url": "https://techcrunch.com/2027/01/02/a-bad-week-for-anthropic-and-privacy/",
+      "summary": "Oops.",
+      "source": "TechCrunch AI",
+      "category": "News",
+      "priority": "medium",
+      "publishDate": "2027-01-02T18:12:30+00:00"
+    },
     {
       "title": "How to regain control of your feed if you’re sticking with social media",
       "url": "https://techcrunch.com/2027/01/01/social-medias-next-evolution-user-controlled-algorithms/",
@@ -182,15 +191,6 @@
       "category": "News",
       "priority": "medium",
       "publishDate": "2026-12-24T22:32:42+00:00"
-    },
-    {
-      "title": "Why tech made us feel insane this year",
-      "url": "https://techcrunch.com/2026/12/24/why-tech-made-us-feel-insane-this-year/",
-      "summary": "The eccentricities of the tech industry are getting a little less amusing each year, especially as AI becomes more ubiquitous offline.",
-      "source": "TechCrunch AI",
-      "category": "News",
-      "priority": "medium",
-      "publishDate": "2026-12-24T16:01:28+00:00"
     },
     {
       "title": "Grok 5 and River-1-Base",
